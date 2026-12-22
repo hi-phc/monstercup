@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>괴물컵 팀명 컨트롤러</title>
+<style>
+/* OBS 독(구버전 Chromium)에서도 열리므로 flex gap, inset 등은 쓰지 않는다 */
+:root{color-scheme:dark;--bg:#101416;--panel:#191f22;--btn:#252d31;--line:#36424a;--text:#f3f4f2;--dim:#a7b2b7;--gold:#e0b95b;--ok:#4cc38a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 'Malgun Gothic','맑은 고딕',sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px 16px 56px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--text)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=text],input[type=number],select{background:#0b0e10;border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+h1{font-size:17px;margin:0}
+h2{font-size:16px;margin:28px 0 10px}
+[hidden]{display:none!important}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+#status{color:var(--dim);font-size:14px}
+#status::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-right:7px}
+#status.ok::before{background:var(--ok)}
+.notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-radius:8px;padding:10px 14px;margin-bottom:12px;background:#3a3017}
+.notice.bad{background:#4d2024}
+.notice span{margin:4px 12px 4px 0}
+
+/* 지금 방송 */
+.mine{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.mine small{color:var(--dim);margin-left:10px;font-size:13px}
+.mine div{display:grid;grid-template-columns:1fr auto;grid-gap:8px;align-items:center;margin-top:8px}
+.mine code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px}
+.mine #copy{margin:0}
+#live{background:var(--panel);border-radius:10px;padding:14px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+#onair{font-weight:700}
+#onair::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--ok)}
+#live.off #onair{color:var(--dim)}
+#live.off #onair::before{background:#6c767b}
+.board{display:grid;grid-template-columns:1fr 150px 1fr;grid-gap:14px}
+.team{min-width:0}
+.plate{position:relative;overflow:hidden;border-radius:4px;background:#2b3237}
+.plate iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none;color-scheme:normal}
+.plate b{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.team.left{--c:#17709b}.team.right{--c:#b03740}
+.wins{display:grid;grid-template-columns:auto repeat(3,1fr);grid-gap:8px;align-items:center;margin-top:12px}
+.wins span{font-weight:700;margin-right:4px}
+.wins button{font-size:22px;font-weight:700;padding:6px 0;min-height:54px;line-height:1}
+.teams{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px;margin-top:12px}
+.teams button{font-weight:700;line-height:1.35;padding:8px 4px}
+.teams small{display:block;font-weight:400;color:var(--dim)}
+.wins button[aria-pressed=true],.teams button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.teams button[aria-pressed=true] small{color:inherit}
+.custom{display:grid;grid-template-columns:1fr auto;grid-gap:8px;margin-top:8px}
+.mid{display:flex;flex-direction:column;align-items:center;text-align:center}
+#score{font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#phase{color:var(--dim);font-size:14px;margin:2px 0 10px;min-height:42px}
+#swap{width:100%;font-weight:700;padding:14px 6px}
+#swap span{font-size:22px;line-height:1;display:block}
+#swap.hint{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+#swap small{display:block;font-weight:400;color:var(--dim)}
+#undo{width:100%;margin-top:12px}
+
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:700;padding:4px 0}
+details p,details li{color:var(--dim)}details b{color:var(--text)}
+.settings{margin-top:32px}
+.opt{display:flex;align-items:center;min-height:44px;cursor:pointer}
+.opt input{width:19px;height:19px;margin:0 10px 0 0;accent-color:var(--gold)}
+#strip{position:relative;overflow:hidden;border-radius:4px;background:#2c3a48;margin:8px 0}
+#scene{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+#scene iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;pointer-events:none;color-scheme:normal}
+.ghost{position:absolute;background:#101c1e;border:2px solid #5c4b2a;color:#7d8d8b;display:flex;align-items:center;justify-content:center;font-size:24px}
+.fit{display:grid;grid-template-columns:auto 1fr 80px;grid-gap:8px 14px;align-items:center;margin:12px 0}
+.fit input[type=range]{width:100%;accent-color:var(--gold)}
+code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4px 8px;color:var(--text);user-select:all}
+#copy{margin:6px 0 6px 8px}
+@media(max-width:640px){
+  main{padding:10px 10px 40px}#live{padding:10px}
+  .board{grid-template-columns:1fr 1fr;grid-gap:10px}
+  .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
+  .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
+  .teams{grid-template-columns:1fr}
+}
+</style></head><body><main>
+<header><h1>괴물컵 팀명 컨트롤러</h1><div id="status" role="status">연결 확인 중</div></header>
+<div class="notice bad" id="dead" role="alert" hidden><span><b>서버와 연결이 끊겼습니다.</b> 방송 화면은 마지막 상태로 남아 있습니다. 인터넷을 확인해 주세요.</span></div>
+<div class="notice bad" id="lock" role="alert" hidden><span></span></div>
+
+<div id="app" hidden>
+<div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
+  <div><code id="url"></code><button id="copy">주소 복사</button></div></div>
+<section id="live" aria-label="지금 방송">
+  <div class="bar"><span id="onair"></span><button id="show"></button></div>
+  <div class="board">
+    <div class="team left" data-side="left"></div>
+    <div class="mid"><div id="score"></div><div id="phase"></div>
+      <button id="swap"><span aria-hidden="true">⇄</span>좌우 교체<small>스코어도 함께 이동</small></button></div>
+    <div class="team right" data-side="right"></div>
+  </div>
+  <button id="undo"></button>
+</section>
+
+<div class="settings">
+<details id="look"><summary>화면 모양 설정</summary>
+  <label class="opt"><input type="checkbox" id="captain">팀명 아래에 팀장 이름 표시</label>
+  <div id="strip" aria-label="방송 화면 상단 미리보기"><div id="scene">
+    <div class="ghost" style="left:392px;top:0;width:1136px;height:61px">게임 점수판</div>
+    <div class="ghost" style="left:28px;top:26px;width:130px;height:59px"></div>
+    <div class="ghost" style="left:1749px;top:26px;width:130px;height:59px"></div></div></div>
+  <div class="fit" id="fit"></div><button id="reset">위치·크기 기본값으로</button></details>
+<details id="help"><summary>OBS 연결 방법</summary>
+  <ol><li>OBS <b>소스 목록 → + → 브라우저</b>를 추가합니다.</li>
+  <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다.</li>
+  <li><b>너비 1920, 높이 1080</b>으로 입력하고 확인을 누릅니다.</li>
+  <li>이 소스를 게임 화면보다 위에 두고, 화면 전체에 맞춥니다. (소스 선택 후 Ctrl+F)</li></ol>
+  <p>이미 추가했는데 연결이 안 되면 OBS에서 브라우저 소스를 선택하고 <b>새로고침</b>을 누르세요.</p>
+</details>
+<details><summary>다른 기기나 OBS 독에서 조종하기</summary>
+  <p>개인키는 이 브라우저에 저장됩니다. 휴대폰이나 OBS 독에서도 같은 오버레이를 조종하려면 아래 주소로 여세요. <b>이 주소를 받은 사람은 누구나 내 오버레이를 조종할 수 있으니 남에게 주지 마세요.</b></p>
+  <button id="carry">조종 주소 복사</button></details>
+<details><summary>개인키 새로 만들기</summary>
+  <p>새 오버레이 주소가 만들어집니다. OBS에 넣은 주소도 새 주소로 바꿔야 합니다.</p>
+  <button id="renew">새 개인키 만들기</button></details>
+</div>
+</div>
+</main>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const other = side => side === 'left' ? 'right' : 'left';
+let S = fullState(), loaded = false, sending = false, queued = false;
+let past = [], hintSwap = false;
+
+/* ---- 저장과 동기화 ---- */
+function change(patch, label) {
+  if (!loaded) return;
+  const top = past[past.length - 1];
+  if (!(top && label === '위치·크기 조절' && top.label === label)) past.push({ label, state: S }); // 슬라이더는 한 번으로 묶는다
+  past = past.slice(-30);
+  S = { ...S, ...patch }; render(); send();
+}
+const push = f => { if (f.contentWindow) f.contentWindow.postMessage(S, location.origin); };
+let myUrl = '', ROOM = '', KEY = '', remote = null, mine = 0;
+function adopt() {
+  const n = fullState(remote);
+  if (!loaded || JSON.stringify(n) !== JSON.stringify(S)) { S = n; loaded = true; render(); }
+}
+async function send() {
+  if (sending) { queued = true; return; }
+  sending = true;
+  let r;
+  do {
+    queued = false;
+    mine = Math.max(Date.now(), mine + 1, ((remote && remote.t) || 0) + 1);
+    r = await writeState(ROOM, KEY, S, mine);
+  } while (queued && r === 'ok');
+  sending = false;
+  if (r !== 'ok') { mine = 0; past = []; adopt(); render(); if (r === 'denied') lock('이 개인키로는 조종할 수 없습니다.', '페이지를 새로고침해 주세요.'); else link(false); }
+  else if (remote && remote.t > mine) adopt();
+}
+function link(ok) { const e = $('status'); e.textContent = ok ? '서버 연결됨' : '연결 끊김'; e.className = ok ? 'ok' : ''; $('dead').hidden = ok; }
+function lock(title, text) {
+  $('app').hidden = true; $('lock').hidden = false; $('status').textContent = '잠김'; $('status').className = '';
+  const s = $('lock').firstElementChild; s.textContent = ''; s.append(el('b', title), ' ' + text);
+}
+async function start() {
+  if (!DB) return lock('설정이 끝나지 않았습니다.', 'config.js 파일을 GitHub에 함께 올려 주세요.');
+  // 처음 열면 개인키를 만들어 이 브라우저에 기억한다. 조종 주소로 열었으면 그 키를 쓰고 주소창에서 지운다
+  const slot = 'key:' + DB, form = /^([A-Za-z0-9]{20,40})\.([A-Za-z0-9]{20,64})$/;
+  const save = v => { try { localStorage.setItem(slot, v); } catch (e) {} };
+  let pair = location.hash.slice(1), saved = '';
+  try { saved = localStorage.getItem(slot) || ''; } catch (e) {}
+  if (pair) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!form.test(pair)) return lock('조종 주소가 올바르지 않습니다.', '끝까지 복사했는지 확인해 주세요. 새로고침하면 내 개인키로 열립니다.');
+  } else pair = form.test(saved) ? saved : randomKey(24) + '.' + randomKey(32);
+  [, ROOM, KEY] = form.exec(pair);
+  $('renew').onclick = () => { if (confirm('새 개인키를 만들까요? 지금 OBS에 넣은 주소는 더 이상 바뀌지 않습니다.')) { save(''); location.reload(); } };
+  let r;
+  while ((r = await claim(ROOM, KEY)) === 'offline') { link(false); await new Promise(f => setTimeout(f, 3000)); }
+  if (r === 'denied') return lock('이 개인키로는 조종할 수 없습니다.', '주소를 확인해 주세요. 계속되면 Firebase 규칙이 게시되었는지 확인해야 합니다.');
+  save(pair);
+  const base = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
+  myUrl = base + 'overlay/#' + ROOM; $('url').textContent = base + 'overlay/#' + '•'.repeat(12); // 방송에 찍혀도 개인키가 보이지 않게 가린다
+  $('carry').onclick = async () => {
+    try { await navigator.clipboard.writeText(base + '#' + pair); $('carry').textContent = '복사했습니다'; } catch (e) { prompt('이 주소를 복사하세요', base + '#' + pair); }
+    setTimeout(() => $('carry').textContent = '조종 주소 복사', 2000);
+  };
+  $('app').hidden = false; sizeUp();
+  listen(ROOM, d => { remote = d; if (!sending && !((d && d.t || 0) < mine)) adopt(); }, ok => { if ($('lock').hidden) link(ok); });
+}
+addEventListener('hashchange', () => { if (location.hash) location.reload(); });
+
+/* ---- 동작 ---- */
+const swapped = () => ({ left: S.right, right: S.left, leftWins: S.rightWins, rightWins: S.leftWins });
+// BO2이므로 두 팀 점수의 합은 2를 넘지 않는다
+function score(side, n) {
+  if (n === S[side + 'Wins']) return;
+  const rest = Math.min(S[other(side) + 'Wins'], SETS - n);
+  hintSwap = n + rest === 1;
+  change({ [side + 'Wins']: n, [other(side) + 'Wins']: rest }, `${S[side]} 점수 ${n}`);
+}
+function pick(side, name) {
+  if (!name || name === S[side]) return;
+  hintSwap = false;
+  if (S[other(side)] === name) change(swapped(), '좌우 교체');
+  else change({ [side]: name, leftWins: 0, rightWins: 0 }, '팀 변경');
+}
+
+/* ---- 화면 만들기 ---- */
+const ui = {};
+for (const box of document.querySelectorAll('.team')) {
+  const side = box.dataset.side, u = ui[side] = {};
+  u.plate = el('div', '', 'plate');
+  u.frame = el('iframe'); u.frame.src = 'overlay/?preview=1'; u.frame.onload = () => push(u.frame); u.frame.title = (side === 'left' ? '왼쪽' : '오른쪽') + ' 팀 방송 화면'; u.frame.tabIndex = -1;
+  u.off = el('b', '숨김');
+  u.plate.append(u.frame, u.off);
+  const wins = el('div', '', 'wins'); wins.append(el('span', '세트 점수'));
+  u.wins = [];
+  for (let n = 0; n <= SETS; n++) { const b = el('button', String(n)); b.onclick = () => score(side, n); b.setAttribute('aria-label', '세트 점수 ' + n); u.wins.push(b); wins.append(b); }
+  const teams = el('div', '', 'teams');
+  u.teams = TEAMS.map(t => { const b = el('button', t.name); b.append(el('small', '팀 ' + t.captain)); b.onclick = () => pick(side, t.name); teams.append(b); return b; });
+  const form = el('form', '', 'custom'); u.input = el('input'); u.input.type = 'text'; u.input.maxLength = 20; u.input.autocomplete = 'off';
+  u.input.placeholder = '직접 입력'; u.input.setAttribute('aria-label', '팀 이름 직접 입력');
+  form.append(u.input, el('button', '적용'));
+  form.onsubmit = e => { e.preventDefault(); pick(side, u.input.value.trim()); u.input.value = ''; };
+  box.append(u.plate, wins, teams, form);
+}
+$('swap').onclick = () => { hintSwap = false; change(swapped(), '좌우 교체'); };
+$('show').onclick = () => change({ visible: !S.visible }, S.visible ? '숨기기' : '표시하기');
+$('undo').onclick = () => { const h = past.pop(); if (!h) return; hintSwap = false; S = h.state; render(); send(); };
+$('captain').onchange = () => change({ captain: $('captain').checked }, '팀장 이름 표시 변경');
+$('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } }, '위치·크기 기본값');
+
+const FIT = [['shift', '좌우 벌리기', -200, 250], ['y', '위아래 위치', 0, 200], ['width', '너비', 180, 460], ['height', '높이', 40, 110], ['size', '글자 크기', 16, 60]];
+for (const [k, label, min, max] of FIT) {
+  const l = el('label', label); l.htmlFor = 'fit-' + k;
+  const [r, n] = ['range', 'number'].map(type => Object.assign(el('input'), { type, min, max }));
+  r.id = 'fit-' + k; n.id = 'num-' + k; n.setAttribute('aria-label', label + ' 숫자 입력');
+  const set = v => { if (v !== '' && isFinite(v)) change({ plate: { ...S.plate, [k]: Math.min(max, Math.max(min, Math.round(+v))) } }, '위치·크기 조절'); };
+  r.oninput = () => set(r.value); n.onchange = () => { set(n.value); n.value = S.plate[k]; };
+  $('fit').append(l, r, n);
+}
+$('look').ontoggle = () => { if ($('look').open && !$('scene').querySelector('iframe')) { const f = el('iframe'); f.src = 'overlay/?preview=1'; f.onload = () => push(f); f.title = '전체 미리보기'; f.tabIndex = -1; $('scene').append(f); } sizeUp(); };
+
+/* ---- 그리기 ---- */
+function sizeUp() {
+  const p = S.plate, edge = 960 - INNER_EDGE - p.shift;
+  for (const side of ['left', 'right']) {
+    const u = ui[side], w = u.plate.clientWidth, k = w / p.width, x = side === 'left' ? edge - p.width : 1920 - edge;
+    u.frame.style.transform = `scale(${k}) translate(${-x}px,${-p.y}px)`;
+    u.plate.style.height = p.height * k + 'px';
+  }
+  const k = $('strip').clientWidth / 1920;
+  $('scene').style.transform = `scale(${k})`; $('strip').style.height = 130 * k + 'px';
+}
+function render() {
+  const total = S.leftWins + S.rightWins, over = total >= SETS;
+  $('live').classList.toggle('off', !S.visible);
+  $('onair').textContent = S.visible ? '방송에 표시 중' : '방송에서 숨긴 상태';
+  $('show').textContent = S.visible ? '숨기기' : '방송에 표시하기';
+  $('score').textContent = S.leftWins + ' : ' + S.rightWins;
+  $('phase').textContent = !over ? `${total + 1}세트 진행 중`
+    : '경기 종료, ' + (S.leftWins === S.rightWins ? '무승부' : (S.leftWins > S.rightWins ? S.left : S.right) + ' 승리');
+  $('swap').classList.toggle('hint', hintSwap && total > 0 && !over);
+  for (const side of ['left', 'right']) {
+    const u = ui[side];
+    u.off.hidden = S.visible;
+    u.wins.forEach((b, n) => b.setAttribute('aria-pressed', S[side + 'Wins'] === n));
+    u.teams.forEach((b, i) => b.setAttribute('aria-pressed', S[side] === TEAMS[i].name));
+  }
+  const last = past[past.length - 1];
+  $('undo').disabled = !last; $('undo').textContent = last ? '되돌리기: ' + last.label : '되돌리기';
+
+  $('captain').checked = S.captain;
+  for (const [k] of FIT) { $('fit-' + k).value = S.plate[k]; if (document.activeElement !== $('num-' + k)) $('num-' + k).value = S.plate[k]; }
+  sizeUp(); document.querySelectorAll('iframe').forEach(push);
+}
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(myUrl); $('copy').textContent = '복사했습니다'; }
+  catch (e) { prompt('이 주소를 복사하세요', myUrl); }
+  setTimeout(() => $('copy').textContent = '주소 복사', 2000);
+};
+addEventListener('resize', sizeUp);
+render(); start();
+</script></body></html>
