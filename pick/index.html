@@ -7,6 +7,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
+video{position:absolute;left:733px;top:356px;width:454px;height:600px}
 #stage>img{position:absolute;left:960px;transform:translateX(-50%)}
 #support{position:absolute;left:560px;top:1002px;width:800px;height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:23px;line-height:36px}
 #support i,#support b{display:flex;align-items:center;font-weight:700}
@@ -21,7 +22,7 @@ svg{position:absolute;left:0;top:0}
 .tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
 .t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><img src="logo.png?v=2" alt="괴물컵" style="top:726px;width:260px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue.webm" poster="statue.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="top:150px;width:330px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
@@ -38,7 +39,6 @@ document.querySelector('svg').innerHTML =
   + '<path fill="#171a20" d="M0 760L470 760L330 1080H0zM1920 760H1450L1590 1080H1920z"/>'
   + '<path fill="#123a53" d="M330 24H882V122H330z"/><path fill="#4b1c23" d="M1590 24H1038V122H1590z"/>'
   + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
-  + '<path fill="#123a53" d="M480 148H1015L905 688H480z"/><path fill="#4b1c23" d="M1440 148H1015L905 688H1440z"/>'
   + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
 const ROLES = ['탑', '정글', '미드', '원딜', '서폿'];
 let last = '';
@@ -65,14 +65,9 @@ function draw(s) {
       d.className = 'tag ' + c; d.style.cssText = `left:${i ? 1474 : 294}px;top:${227 + 120 * n}px`;
       b.textContent = ROLES[n]; t.textContent = name; d.appendChild(b); d.appendChild(t); text.appendChild(d);
     });
-    // 가운데 대진판
-    const mid = `left:${i ? 985 : 495}px;width:440px;text-align:center;`;
-    put('', mid + 'top:270px;font-size:72px', v[0], 370);
-    if (cap) put('sub ' + c, mid + 'top:362px;font-size:32px', cap, 370);
-    put('num', mid + 'top:440px;font-size:130px', v[1]);
   });
   const set = s.leftWins + s.rightWins + 1;
-  put('sub', 'left:480px;width:960px;text-align:center;top:846px;font-size:30px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('sub', 'left:480px;width:960px;text-align:center;top:294px;font-size:32px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
 function show(state) {
