@@ -7,7 +7,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
-video{position:absolute;left:733px;top:356px;width:454px;height:600px}
+video{position:absolute;left:568px;top:268px;width:320px;height:440px}
 #stage>img{position:absolute;left:960px;transform:translateX(-50%)}
 #support{position:absolute;left:560px;top:1002px;width:800px;height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:23px;line-height:36px}
 #support i,#support b{display:flex;align-items:center;font-weight:700}
@@ -22,7 +22,7 @@ video{position:absolute;left:733px;top:356px;width:454px;height:600px}
 .tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
 .t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue.webm" poster="statue.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="top:150px;width:330px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1138px;top:386px;width:420px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
@@ -67,7 +67,7 @@ function draw(s) {
     });
   });
   const set = s.leftWins + s.rightWins + 1;
-  put('sub', 'left:480px;width:960px;text-align:center;top:294px;font-size:32px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('sub', 'left:928px;width:420px;text-align:center;top:570px;font-size:36px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
 function show(state) {
