@@ -8,7 +8,7 @@ const TEAMS = [
   { name: '호종사랑단', captain: '플레임', members: ['플레임', '삼식', '소풍왔니', '괴물쥐', '다주'] },
 ];
 // 1920x1080 기준. 점수판 양끝의 빈 공간(드래곤 아이콘 바깥쪽)을 덮는 위치
-const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 61, size: 30 };
+const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 62, size: 30 };
 const INNER_EDGE = 482;
 const SETS = 2; // BO2
 const DEFAULT_STATE = {
