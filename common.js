@@ -28,6 +28,8 @@ function fullState(s) {
   const wins = v => Math.min(SETS, Math.max(0, Math.round(num(v, 0))));
   const plate = {};
   for (const k in DEFAULT_PLATE) plate[k] = num((s.plate || {})[k], DEFAULT_PLATE[k]);
+  // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
+  if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
     visible: s.visible !== false, captain: s.captain !== false, plate };
 }
