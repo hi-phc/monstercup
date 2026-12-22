@@ -23,7 +23,7 @@ svg{position:absolute;left:0;top:0}
 // 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
 // 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준)
-const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 64, 118, 58], [0, 960, 307, 118]];
+const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 64, 118, 58]];
 for (let i = 0; i < 5; i++) HOLES.push([16, 148 + 120 * i, 430, 108], [1474, 148 + 120 * i, 430, 108]);
 const box = (h, g) => `M${h[0] - g} ${h[1] - g}h${h[2] + g * 2}v${h[3] + g * 2}h${-h[2] - g * 2}z`;
 const holes = HOLES.map(h => box(h, 0)).join('');
@@ -34,7 +34,7 @@ document.querySelector('svg').innerHTML =
   + '<path fill="#123a53" d="M330 24H882V122H330z"/><path fill="#4b1c23" d="M1590 24H1038V122H1590z"/>'
   + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
   + '<path fill="#123a53" d="M480 148H1015L905 688H480z"/><path fill="#4b1c23" d="M1440 148H1015L905 688H1440z"/>'
-  + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.filter((h, i) => i !== 3).map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
+  + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
 const ROLES = ['탑', '정글', '미드', '원딜', '서폿'];
 let last = '';
 function put(cls, css, value, room) {
