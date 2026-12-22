@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 팀명 오버레이</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans+KR:500|Barlow:600&display=swap">
+<style>
+/* OBS 25(Chromium 75)에서도 보여야 하므로 inset, flex gap 같은 최신 문법은 쓰지 않는다 */
+html,body{margin:0;background:transparent;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;transition:opacity .25s}
+#stage.off{opacity:0}
+.plate{position:absolute}
+.plate svg{position:absolute;left:0;top:0;overflow:visible}
+.name{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  font-family:'Malgun Gothic','맑은 고딕',sans-serif;font-weight:700;line-height:1;white-space:nowrap;
+  color:#fff;transition:opacity .16s,transform .16s}
+.name.web{font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;font-weight:500}
+.name.swap{opacity:0;transform:translateY(5px)}
+.name span{transform-origin:0 50%}
+#right .name{align-items:flex-end}
+#right .name span{transform-origin:100% 50%}
+.name i{font-style:normal}
+.score{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;fill:#fff;text-anchor:middle}
+.score.new{animation:up .45s cubic-bezier(.2,.8,.3,1)}
+.flash{opacity:0}
+.flash.new{animation:flash .9s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+</style></head><body>
+<div id="stage" class="off">
+  <div class="plate" id="left"><svg></svg><div class="name"><span></span><i></i></div></div>
+  <div class="plate" id="right"><svg></svg><div class="name"><span></span><i></i></div></div>
+</div>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+const preview = new URLSearchParams(location.search).has('preview');
+const stage = document.getElementById('stage');
+// 진영 색: main = 스코어 블록, deep = 판, soft = 팀장 이름
+const COLOR = {
+  left: { main: '#1f9fd8', deep: '#123a53', soft: '#86d3f3' },
+  right: { main: '#dd444c', deep: '#4b1c23', soft: '#ff9fa1' },
+};
+const shown = {};
+// 이름에 필요한 글자를 먼저 받아온다. 인터넷이 없거나 늦으면 맑은 고딕으로 표시
+const loadFont = name => Promise.race([
+  document.fonts.load("500 30px 'IBM Plex Sans KR'", name + '팀').then(f => f.length > 0),
+  new Promise(r => setTimeout(r, 2500, false)),
+]).catch(() => false);
+let last = '', first = true;
+
+function fit(box, room, size) {
+  const span = box.firstElementChild;
+  span.style.transform = '';
+  span.style.fontSize = size + 'px';
+  let s = size;
+  while (span.offsetWidth > room && s > size * .7) span.style.fontSize = (--s) + 'px';
+  if (span.offsetWidth > room) span.style.transform = `scaleX(${room / span.offsetWidth})`;
+}
+function draw(side, name, wins, p, showCaptain) {
+  const el = document.getElementById(side), w = p.width, h = p.height, L = side === 'left';
+  const edge = INNER_EDGE + p.shift;
+  el.style.cssText = `left:${L ? 960 - edge - w : 960 + edge}px;top:${p.y}px;width:${w}px;height:${h}px`;
+  el.style.display = name ? '' : 'none';
+  // 바깥쪽부터 [세트 스코어 블록][팀명 판]. 점수판과 만나는 안쪽 끝만 대각선으로 자른다
+  const C = COLOR[side], block = Math.round(h * .86), from = block + 14, cut = Math.round(h * .36), to = w - cut - 8;
+  const rect = (x, y, rw, rh, fill, more) => `<rect x="${L ? x : w - x - rw}" y="${y}" width="${rw}" height="${rh}" fill="${fill}" ${more || ''}/>`;
+  const was = shown[side], anim = was && was.name === name && was.wins !== wins ? ' new' : '';
+  shown[side] = { name, wins };
+  const cx = L ? block / 2 : w - block / 2, num = Math.round(h * .66);
+  el.querySelector('svg').outerHTML = `<svg width="${w}" height="${h}">`
+    + `<polygon points="${[[0, 0], [w - cut, 0], [w, h], [0, h]].map(q => (L ? q[0] : w - q[0]) + ',' + q[1]).join(' ')}" fill="${C.deep}"/>`
+    + rect(0, 0, block, h, C.main) + rect(0, 0, block, h, '#fff', `class="flash${anim}"`)
+    + `<text class="score${anim}" x="${cx}" y="${Math.round(h / 2 + num * .35)}" font-size="${num}">${wins}</text></svg>`;
+  const team = showCaptain && TEAMS.find(t => t.name === name), sub = box => {
+    const i = box.lastElementChild;
+    i.textContent = team ? '팀 ' + team.captain : '';
+    i.style.cssText = team ? `color:${C.soft};font-size:${Math.max(13, Math.round(p.size * .48))}px;margin-top:${Math.round(h * .08)}px` : 'display:none';
+  };
+  const box = el.querySelector('.name'), span = box.firstElementChild, room = to - from;
+  box.style.left = (L ? from : w - to) + 'px'; box.style.width = to - from + 'px';
+  box.style.top = '0'; box.style.height = h + 'px';
+  const quiet = first || span.textContent === name;
+  if (!quiet) box.classList.add('swap');
+  const turn = box.turn = (box.turn || 0) + 1;
+  Promise.all([loadFont(name), new Promise(r => setTimeout(r, quiet ? 0 : 170))]).then(([web]) => {
+    if (turn !== box.turn) return;
+    box.classList.toggle('web', web);
+    span.textContent = name;
+    sub(box);
+    fit(box, room, p.size);
+    box.classList.remove('swap');
+  });
+}
+function show(state) {
+  const s = fullState(state), key = JSON.stringify(s);
+  if (key === last) return;
+  last = key;
+  draw('left', s.left, s.leftWins, s.plate, s.captain); draw('right', s.right, s.rightWins, s.plate, s.captain);
+  stage.classList.toggle('off', !s.visible);
+  first = false;
+}
+// 컨트롤러 안의 미리보기는 컨트롤러가 직접 값을 넘겨준다. 연결이 끊겨도 마지막 팀명은 유지된다
+if (preview) addEventListener('message', e => { if (e.source === parent && e.origin === location.origin) show(e.data); });
+else {
+  const room = location.hash.slice(1);
+  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, show, () => {});
+}
+</script></body></html>
