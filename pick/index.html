@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 픽밴 오버레이</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans+KR:500,700|Barlow:600&display=swap">
+<style>
+/* OBS 25(Chromium 75)에서도 보여야 하므로 최신 문법은 쓰지 않는다. 읽기 전용: 서버에 아무것도 쓰지 않는다 */
+html,body{margin:0;background:transparent;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
+#stage.off{visibility:hidden}
+svg{position:absolute;left:0;top:0}
+.t{position:absolute;white-space:nowrap;line-height:1.15;font-weight:700}
+.t span{display:inline-block}
+.sub{font-weight:500}
+.num{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;text-align:center;line-height:1}
+.l{color:#86d3f3}.r{color:#ff9fa1}
+</style></head><body>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><div id="text"></div></div>
+<script src="../config.js"></script>
+<script src="../common.js"></script>
+<script>
+// 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기
+const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
+// 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준)
+const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 64, 118, 58], [0, 960, 307, 118]];
+for (let i = 0; i < 5; i++) HOLES.push([16, 148 + 120 * i, 430, 108], [1474, 148 + 120 * i, 430, 108]);
+const box = (h, g) => `M${h[0] - g} ${h[1] - g}h${h[2] + g * 2}v${h[3] + g * 2}h${-h[2] - g * 2}z`;
+const holes = HOLES.map(h => box(h, 0)).join('');
+document.querySelector('svg').innerHTML =
+  `<defs><clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${holes}"/></clipPath></defs><g clip-path="url(#c)">`
+  + '<path fill="#101216" d="M0 0H1920V1080H0z"/>'
+  + '<path fill="#171a20" d="M0 760L470 760L330 1080H0zM1920 760H1450L1590 1080H1920z"/>'
+  + '<path fill="#123a53" d="M330 24H882V122H330z"/><path fill="#4b1c23" d="M1590 24H1038V122H1590z"/>'
+  + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
+  + '<path fill="#123a53" d="M480 148H1015L905 688H480z"/><path fill="#4b1c23" d="M1440 148H1015L905 688H1440z"/>'
+  + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.filter((h, i) => i !== 3).map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
+let last = '';
+function put(cls, css, value, room) {
+  const d = document.createElement('div'), s = document.createElement('span');
+  d.className = 't ' + cls; d.style.cssText = css; s.textContent = value; d.appendChild(s); text.appendChild(d);
+  let size = parseFloat(getComputedStyle(d).fontSize);
+  while (room && s.offsetWidth > room && size > 16) d.style.fontSize = --size + 'px';
+}
+function draw(s) {
+  text.textContent = '';
+  const sides = [[s.left, s.leftWins], [s.right, s.rightWins]];
+  if (query.has('swap')) sides.reverse();
+  sides.forEach((v, i) => {
+    const team = s.captain && TEAMS.find(t => t.name === v[0]), c = i ? 'r' : 'l', cap = team ? '팀 ' + team.captain : '';
+    // 위쪽 띠
+    const edge = i ? 'left:1144px;' : 'right:1144px;';
+    put('', edge + `top:${cap ? 32 : 47}px;font-size:42px`, v[0], 430);
+    if (cap) put('sub ' + c, edge + 'top:83px;font-size:22px', cap, 430);
+    put('num', `left:${i ? 1038 : 796}px;width:86px;top:39px;font-size:68px`, v[1]);
+    // 가운데 대진판
+    const mid = `left:${i ? 985 : 495}px;width:440px;text-align:center;`;
+    put('', mid + 'top:270px;font-size:72px', v[0], 370);
+    if (cap) put('sub ' + c, mid + 'top:362px;font-size:32px', cap, 370);
+    put('num', mid + 'top:440px;font-size:130px', v[1]);
+  });
+  const set = s.leftWins + s.rightWins + 1;
+  put('', 'left:480px;width:960px;text-align:center;top:752px;font-size:88px', '괴물컵');
+  put('sub', 'left:480px;width:960px;text-align:center;top:866px;font-size:34px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+}
+// 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
+function show(state) {
+  const s = fullState(state), key = JSON.stringify([s.left, s.right, s.leftWins, s.rightWins, s.captain]);
+  if (key === last) return;
+  last = key;
+  const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
+  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '괴물컵팀세트픽밴' + TEAMS.map(t => t.captain).join('')))),
+    new Promise(r => setTimeout(r, 2500))]).then(go, go);
+}
+if (query.has('demo')) show({ leftWins: 1 });
+else {
+  const room = location.hash.slice(1);
+  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, show, () => {});
+}
+</script></body></html>
