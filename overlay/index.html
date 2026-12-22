@@ -6,6 +6,7 @@
 html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;transition:opacity .25s}
 #stage.off{opacity:0}
+#lines{position:absolute;left:0;top:0}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
 .name{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
@@ -25,6 +26,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 </style></head><body>
 <div id="stage" class="off">
+  <svg id="lines" width="1920" height="70"><polygon id="left-line"/><polygon id="right-line"/></svg>
   <div class="plate" id="left"><svg></svg><div class="name"><span></span><i></i></div></div>
   <div class="plate" id="right"><svg></svg><div class="name"><span></span><i></i></div></div>
 </div>
@@ -59,6 +61,10 @@ function draw(side, name, wins, p, showCaptain) {
   const edge = INNER_EDGE + p.shift;
   el.style.cssText = `left:${L ? 960 - edge - w : 960 + edge}px;top:${p.y}px;width:${w}px;height:${h}px`;
   el.style.display = name ? '' : 'none';
+  // 롤 점수판 아래쪽 노란 선을 진영 색으로 덮는다. 점수판은 고정이라 y는 56~62로 고정하고, 안쪽 끝은 가운데 마크 테두리를 피해 비스듬히 끝낸다
+  const line = document.getElementById(side + '-line'), out = L ? 960 - edge - 8 : 960 + edge + 8;
+  line.setAttribute('points', L ? `${out},56 882,56 886,62 ${out},62` : `${out},56 1050,56 1046,62 ${out},62`);
+  line.setAttribute('fill', COLOR[side].main); line.style.display = name ? '' : 'none';
   // 바깥쪽부터 [세트 스코어 블록][팀명 판]. 점수판과 만나는 안쪽 끝만 대각선으로 자른다
   const C = COLOR[side], block = Math.round(h * .86), from = block + 14, cut = Math.round(h * .36), to = w - cut - 8;
   const rect = (x, y, rw, rh, fill, more) => `<rect x="${L ? x : w - x - rw}" y="${y}" width="${rw}" height="${rh}" fill="${fill}" ${more || ''}/>`;
