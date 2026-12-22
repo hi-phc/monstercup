@@ -1,26 +1,29 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 픽밴 오버레이</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans+KR:500,700|Barlow:600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Barlow:600&display=swap">
 <style>
 /* OBS 25(Chromium 75)에서도 보여야 하므로 최신 문법은 쓰지 않는다. 읽기 전용: 서버에 아무것도 쓰지 않는다 */
+/* 상단 경기 오버레이와 같은 폰트: 팀명은 넥슨 풋볼고딕, 나머지는 페이퍼로지 */
+@font-face{font-family:'NEXON Football Gothic';font-weight:700;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXONFootballGothicBA1.woff) format('woff')}
+@font-face{font-family:Paperlogy;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2) format('woff2')}
 html,body{margin:0;background:transparent;overflow:hidden}
-#stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
+#stage{position:relative;width:1920px;height:1080px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
 video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 #stage>img{position:absolute;left:960px;transform:translateX(-50%)}
 #support{position:absolute;left:560px;top:1002px;width:800px;height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:23px;line-height:36px}
-#support i,#support b{display:flex;align-items:center;font-weight:700}
+#support i,#support b{display:flex;align-items:center;font-weight:600}
 #support i:first-child{justify-content:flex-end}
 #support b{margin:0 56px}#support b img{height:31px;margin-right:11px}
-.t{position:absolute;white-space:nowrap;line-height:1.15;font-weight:700}
+.t{position:absolute;white-space:nowrap;line-height:1.15;font-weight:600}
 .t span{display:inline-block}
-.sub{font-weight:500}
+.team{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif;font-weight:700}
 .num{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;text-align:center;line-height:1}
-.tag{position:absolute;display:flex;width:152px;height:29px;line-height:29px;font-size:19px;font-weight:700;text-align:center;white-space:nowrap}
-.tag b{width:46px;font-size:16px}.tag span{flex:1}
-.tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
-.t.l{color:#86d3f3}.t.r{color:#ff9fa1}
+.tag{position:absolute;display:flex;width:152px;height:29px;line-height:29px;font-size:19px;font-weight:600;text-align:center;white-space:nowrap}
+.tag b{width:46px;font-size:16px;font-weight:600}.tag span{flex:1}
+.tag b{color:#0e0c14}.tag.l b{background:#63d69c}.tag.l span{background:#17352b}.tag.r b{background:#b28aff}.tag.r span{background:#2f2150}
+.cap.l{color:#8fe5ba}.cap.r{color:#cdb4ff}.set{color:#b9b2cc}
 </style></head><body>
 <div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
@@ -28,23 +31,24 @@ video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 <script>
 // 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
-// 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준)
-const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 64, 118, 58]];
+// 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준). 앞의 셋은 왼쪽 밴, 오른쪽 밴, 타이머
+const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 61, 118, 61]];
 for (let i = 0; i < 5; i++) HOLES.push([16, 148 + 120 * i, 430, 108], [1474, 148 + 120 * i, 430, 108]);
 const box = (h, g) => `M${h[0] - g} ${h[1] - g}h${h[2] + g * 2}v${h[3] + g * 2}h${-h[2] - g * 2}z`;
-const holes = HOLES.map(h => box(h, 0)).join('');
+const frame = (color, list) => `<path fill="${color}" fill-rule="evenodd" d="${list.map(h => box(h, 2) + box(h, 0)).join('')}"/>`;
 document.querySelector('svg').innerHTML =
-  `<defs><clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${holes}"/></clipPath>`
+  // 배경: 괴물컵 로고의 초록(왼쪽 팀)과 보라(오른쪽 팀)
+  '<defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" x2="1920" y1="0" y2="0">'
+  + [[0, '#1a4a39'], [.24, '#13332a'], [.42, '#0e0d14'], [.58, '#0e0d14'], [.76, '#2a1c4a'], [1, '#42297a']].map(q => `<stop offset="${q[0]}" stop-color="${q[1]}"/>`).join('') + '</linearGradient>'
+  + `<clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${HOLES.map(h => box(h, 0)).join('')}"/></clipPath>`
   // 가운데는 롤 화면이 비치는 창. 가장자리를 흐려서 배경으로 서서히 이어지게 한다
   + '<filter id="b" filterUnits="userSpaceOnUse" x="380" y="40" width="1160" height="880"><feGaussianBlur stdDeviation="28"/></filter>'
   + '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><path fill="#fff" d="M0 0H1920V1080H0z"/><rect x="512" y="172" width="896" height="622" rx="150" fill="#000" filter="url(#b)"/></mask></defs>'
-  + `<g clip-path="url(#c)">`
-  + '<path fill="#101216" mask="url(#m)" d="M0 0H1920V1080H0z"/>'
-  + '<path fill="#171a20" d="M0 760L470 760L330 1080H0zM1920 760H1450L1590 1080H1920z"/>'
-  + '<path fill="#123a53" d="M330 24H882V122H330z"/><path fill="#4b1c23" d="M1590 24H1038V122H1590z"/>'
-  + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
-  + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
-const ROLES = ['탑', '정글', '미드', '원딜', '서폿'];
+  + '<g clip-path="url(#c)"><path fill="url(#bg)" mask="url(#m)" d="M0 0H1920V1080H0z"/>'
+  // 타이머 숫자는 63~113, 그 위 롤 글씨는 59까지다. 구멍 위로 7만큼 롤 배경색을 덮어 글씨를 가리고 위아래 여백을 9로 맞춘다
+  + '<path fill="#04080e" d="M901 54h118v7h-118z"/>'
+  + frame('#2f6350', HOLES.filter((h, i) => i !== 2 && h[0] < 960)) + frame('#54458a', HOLES.filter((h, i) => i !== 2 && h[0] > 960)) + '</g>';
+const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
 let last = '';
 function put(cls, css, value, room) {
   const d = document.createElement('div'), s = document.createElement('span');
@@ -58,11 +62,11 @@ function draw(s) {
   if (query.has('swap')) sides.reverse();
   sides.forEach((v, i) => {
     const found = TEAMS.find(t => t.name === v[0]), team = s.captain && found, c = i ? 'r' : 'l', cap = team ? '팀 ' + team.captain : '';
-    // 위쪽 띠
-    const edge = i ? 'left:1144px;' : 'right:1144px;';
-    put('', edge + `top:${cap ? 32 : 47}px;font-size:42px`, v[0], 430);
-    if (cap) put('sub ' + c, edge + 'top:83px;font-size:22px', cap, 430);
-    put('num', `left:${i ? 1038 : 796}px;width:86px;top:39px;font-size:68px`, v[1]);
+    // 팀명, 팀장, 점수
+    const edge = i ? 'left:1156px;' : 'right:1156px;';
+    put('team', edge + `top:${cap ? 34 : 48.64}px;font-size:56px`, v[0], 380);
+    if (cap) put('cap ' + c, edge + 'top:98px;font-size:21px', cap, 380);
+    put('num', (i ? 'left:1030px;' : 'right:1030px;') + 'width:86px;top:30px;font-size:100px', v[1]);
     // 선수 박스 이름표: 왼쪽 팀은 오른쪽 아래, 오른쪽 팀은 왼쪽 아래. 직접 입력한 팀은 명단이 없어 표시하지 않는다
     ((found && found.members) || []).forEach((name, n) => {
       const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span');
@@ -71,7 +75,7 @@ function draw(s) {
     });
   });
   const set = s.leftWins + s.rightWins + 1;
-  put('sub', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('set', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
 function show(state) {
@@ -79,7 +83,7 @@ function show(state) {
   if (key === last) return;
   last = key;
   const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
-  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '팀세트픽밴제작지원' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
+  Promise.race([Promise.all(["700 40px 'NEXON Football Gothic'", '600 40px Paperlogy', '600 40px Barlow'].map(f => document.fonts.load(f))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
 if (query.has('demo')) show({ leftWins: 1 });

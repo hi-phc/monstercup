@@ -1,22 +1,24 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 팀명 오버레이</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans+KR:500|Barlow:600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Barlow:600&display=swap">
 <style>
 /* OBS 25(Chromium 75)에서도 보여야 하므로 inset, flex gap 같은 최신 문법은 쓰지 않는다 */
+@font-face{font-family:'NEXON Football Gothic';font-weight:700;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXONFootballGothicBA1.woff) format('woff')}
+@font-face{font-family:Paperlogy;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2) format('woff2')}
 html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;transition:opacity .25s}
 #stage.off{opacity:0}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
-.name{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+.name{position:absolute;box-sizing:border-box;padding-top:5px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
   font-family:'Malgun Gothic','맑은 고딕',sans-serif;font-weight:700;line-height:1;white-space:nowrap;
   color:#fff;transition:opacity .16s,transform .16s}
-.name.web{font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;font-weight:500}
+.name.web{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif}
 .name.swap{opacity:0;transform:translateY(5px)}
 .name span{transform-origin:0 50%}
 #right .name{align-items:flex-end}
 #right .name span{transform-origin:100% 50%}
-.name i{font-style:normal}
+.name i{font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-style:normal}
 .score{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;fill:#fff;text-anchor:middle}
 .score.new{animation:up .45s cubic-bezier(.2,.8,.3,1)}
 .flash{opacity:0}
@@ -41,7 +43,7 @@ const COLOR = {
 const shown = {};
 // 이름에 필요한 글자를 먼저 받아온다. 인터넷이 없거나 늦으면 맑은 고딕으로 표시
 const loadFont = name => Promise.race([
-  document.fonts.load("500 30px 'IBM Plex Sans KR'", name + '팀').then(f => f.length > 0),
+  Promise.all([document.fonts.load("700 30px 'NEXON Football Gothic'", name), document.fonts.load('600 14px Paperlogy', '팀').catch(() => 0)]).then(f => f[0].length > 0),
   new Promise(r => setTimeout(r, 2500, false)),
 ]).catch(() => false);
 let last = '', first = true;
@@ -59,14 +61,17 @@ function draw(side, name, wins, p, showCaptain) {
   const edge = INNER_EDGE + p.shift;
   el.style.cssText = `left:${L ? 960 - edge - w : 960 + edge}px;top:${p.y}px;width:${w}px;height:${h}px`;
   el.style.display = name ? '' : 'none';
-  // 바깥쪽부터 [세트 스코어 블록][팀명 판]. 점수판과 만나는 안쪽 끝만 대각선으로 자른다
+  // 바깥쪽부터 [세트 스코어 블록][팀명 판]. 점수판과 만나는 안쪽 끝은 서서히 투명해진다.
+  // 롤 점수판 모서리의 금색 테두리가 비치지 않도록 모서리를 지난 곳(끝에서 54px 전)부터 흐려진다
   const C = COLOR[side], block = Math.round(h * .86), from = block + 14, cut = Math.round(h * .36), to = w - cut - 8;
   const rect = (x, y, rw, rh, fill, more) => `<rect x="${L ? x : w - x - rw}" y="${y}" width="${rw}" height="${rh}" fill="${fill}" ${more || ''}/>`;
   const was = shown[side], anim = was && was.name === name && was.wins !== wins ? ' new' : '';
   shown[side] = { name, wins };
   const cx = L ? block / 2 : w - block / 2, num = Math.round(h * .66);
   el.querySelector('svg').outerHTML = `<svg width="${w}" height="${h}">`
-    + `<polygon points="${[[0, 0], [w - cut, 0], [w, h], [0, h]].map(q => (L ? q[0] : w - q[0]) + ',' + q[1]).join(' ')}" fill="${C.deep}"/>`
+    + `<defs><linearGradient id="fade-${side}" gradientUnits="userSpaceOnUse" x1="${L ? w - 54 : 54}" x2="${L ? w + 14 : -14}" y1="0" y2="0">`
+    + [[0, 1], [.25, .88], [.5, .5], [.75, .12], [1, 0]].map(q => `<stop offset="${q[0]}" stop-color="${C.deep}" stop-opacity="${q[1]}"/>`).join('') + '</linearGradient></defs>'
+    + rect(0, 0, w + 14, h, `url(#fade-${side})`)
     + rect(0, 0, block, h, C.main) + rect(0, 0, block, h, '#fff', `class="flash${anim}"`)
     + `<text class="score${anim}" x="${cx}" y="${Math.round(h / 2 + num * .35)}" font-size="${num}">${wins}</text></svg>`;
   const team = showCaptain && TEAMS.find(t => t.name === name), sub = box => {
@@ -85,7 +90,7 @@ function draw(side, name, wins, p, showCaptain) {
     box.classList.toggle('web', web);
     span.textContent = name;
     sub(box);
-    fit(box, room, p.size);
+    fit(box, room, web ? p.size + 2 : p.size); // 이 폰트는 같은 크기에서 조금 작게 보인다
     box.classList.remove('swap');
   });
 }
