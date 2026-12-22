@@ -28,9 +28,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 /* 지금 방송 */
 .mine{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .mine small{color:var(--dim);margin-left:10px;font-size:13px}
-.mine div{display:grid;grid-template-columns:1fr auto;grid-gap:8px;align-items:center;margin-top:8px}
+.mine div{display:grid;grid-template-columns:auto 1fr auto;grid-gap:8px 12px;align-items:center;margin-top:8px}
 .mine code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px}
-.mine #copy{margin:0}
+.mine button{min-width:120px}
 #live{background:var(--panel);border-radius:10px;padding:14px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 #onair{font-weight:700}
@@ -74,13 +74,13 @@ details p,details li{color:var(--dim)}details b{color:var(--text)}
 .fit{display:grid;grid-template-columns:auto 1fr 80px;grid-gap:8px 14px;align-items:center;margin:12px 0}
 .fit input[type=range]{width:100%;accent-color:var(--gold)}
 code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4px 8px;color:var(--text);user-select:all}
-#copy{margin:6px 0 6px 8px}
 @media(max-width:640px){
   main{padding:10px 10px 40px}#live{padding:10px}
   .board{grid-template-columns:1fr 1fr;grid-gap:10px}
   .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
+  .mine span{grid-column:1/-1}.mine div{grid-template-columns:1fr auto}
 }
 </style></head><body><main>
 <header><h1>괴물컵 팀명 컨트롤러</h1><div id="status" role="status">연결 확인 중</div></header>
@@ -89,7 +89,8 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 
 <div id="app" hidden>
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
-  <div><code id="url"></code><button id="copy">주소 복사</button></div></div>
+  <div><span>상단 경기 오버레이</span><code id="url"></code><button id="copy" aria-label="상단 경기 오버레이 주소 복사">주소 복사</button>
+    <span>픽밴 오버레이</span><code id="url-pick"></code><button id="copy-pick" aria-label="픽밴 오버레이 주소 복사">주소 복사</button></div></div>
 <section id="live" aria-label="지금 방송">
   <div class="bar"><span id="onair"></span><button id="show"></button></div>
   <div class="board">
@@ -111,7 +112,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   <div class="fit" id="fit"></div><button id="reset">위치·크기 기본값으로</button></details>
 <details id="help"><summary>OBS 연결 방법</summary>
   <ol><li>OBS <b>소스 목록 → + → 브라우저</b>를 추가합니다.</li>
-  <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다.</li>
+  <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다. 게임 장면에는 <b>상단 경기</b>, 챔피언 선택 장면에는 <b>픽밴</b> 주소를 넣습니다.</li>
   <li><b>너비 1920, 높이 1080</b>으로 입력하고 확인을 누릅니다.</li>
   <li>이 소스를 게임 화면보다 위에 두고, 화면 전체에 맞춥니다. (소스 선택 후 Ctrl+F)</li></ol>
   <p>이미 추가했는데 연결이 안 되면 OBS에서 브라우저 소스를 선택하고 <b>새로고침</b>을 누르세요.</p>
@@ -143,7 +144,7 @@ function change(patch, label) {
   S = { ...S, ...patch }; render(); send();
 }
 const push = f => { if (f.contentWindow) f.contentWindow.postMessage(S, location.origin); };
-let myUrl = '', ROOM = '', KEY = '', remote = null, mine = 0;
+let ROOM = '', KEY = '', remote = null, mine = 0;
 function adopt() {
   const n = fullState(remote);
   if (!loaded || JSON.stringify(n) !== JSON.stringify(S)) { S = n; loaded = true; render(); }
@@ -184,7 +185,7 @@ async function start() {
   if (r === 'denied') return lock('이 개인키로는 조종할 수 없습니다.', '주소를 확인해 주세요. 계속되면 Firebase 규칙이 게시되었는지 확인해야 합니다.');
   save(pair);
   const base = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
-  myUrl = base + 'overlay/#' + ROOM; $('url').textContent = base + 'overlay/#' + '•'.repeat(12); // 방송에 찍혀도 개인키가 보이지 않게 가린다
+  copier('', base + 'overlay/#'); copier('-pick', base + 'pick/#');
   $('carry').onclick = async () => {
     try { await navigator.clipboard.writeText(base + '#' + pair); $('carry').textContent = '복사했습니다'; } catch (e) { prompt('이 주소를 복사하세요', base + '#' + pair); }
     setTimeout(() => $('carry').textContent = '조종 주소 복사', 2000);
@@ -280,11 +281,16 @@ function render() {
   sizeUp(); document.querySelectorAll('iframe').forEach(push);
 }
 
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(myUrl); $('copy').textContent = '복사했습니다'; }
-  catch (e) { prompt('이 주소를 복사하세요', myUrl); }
-  setTimeout(() => $('copy').textContent = '주소 복사', 2000);
-};
+// 방송에 찍혀도 개인키가 보이지 않게 가리고, 복사할 때만 넣는다
+function copier(id, address) {
+  const b = $('copy' + id);
+  $('url' + id).textContent = address + '•'.repeat(12);
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(address + ROOM); b.textContent = '복사했습니다'; }
+    catch (e) { prompt('이 주소를 복사하세요', address + ROOM); }
+    setTimeout(() => b.textContent = '주소 복사', 2000);
+  };
+}
 addEventListener('resize', sizeUp);
 render(); start();
 </script></body></html>
