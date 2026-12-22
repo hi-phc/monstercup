@@ -9,7 +9,7 @@
 html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;color:#fff}
 #stage.off{visibility:hidden}
-svg{position:absolute;left:0;top:0}
+svg,canvas{position:absolute;left:0;top:0}
 video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 #stage>img{position:absolute;left:960px;transform:translateX(-50%)}
 #support{position:absolute;left:560px;top:1002px;width:800px;height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:23px;line-height:36px}
@@ -22,32 +22,74 @@ video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 .num{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;text-align:center;line-height:1}
 .tag{position:absolute;display:flex;width:152px;height:29px;line-height:29px;font-size:19px;font-weight:600;text-align:center;white-space:nowrap}
 .tag b{width:46px;font-size:16px;font-weight:600}.tag span{flex:1}
-.tag b{color:#0e0c14}.tag.l b{background:#63d69c}.tag.l span{background:#17352b}.tag.r b{background:#b28aff}.tag.r span{background:#2f2150}
-.cap.l{color:#8fe5ba}.cap.r{color:#cdb4ff}.set{color:#b9b2cc}
+.tag.l b{background:#2487b8}.tag.l span{background:#123a53}.tag.r b{background:#d04852}.tag.r span{background:#4b1c23}
+.cap.l{color:#2487b8}.cap.r{color:#d04852}.set{color:#b9b2cc}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><canvas class="dust" width="560" height="1080"></canvas><canvas class="dust" width="560" height="1080" style="left:1360px"></canvas><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
 // 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
 // 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준). 앞의 셋은 왼쪽 밴, 오른쪽 밴, 타이머
-const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [901, 61, 118, 61]];
+const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [895, 64, 130, 62]];
 for (let i = 0; i < 5; i++) HOLES.push([16, 148 + 120 * i, 430, 108], [1474, 148 + 120 * i, 430, 108]);
 const box = (h, g) => `M${h[0] - g} ${h[1] - g}h${h[2] + g * 2}v${h[3] + g * 2}h${-h[2] - g * 2}z`;
 const frame = (color, list) => `<path fill="${color}" fill-rule="evenodd" d="${list.map(h => box(h, 2) + box(h, 0)).join('')}"/>`;
+const melt = (id, x1, y1, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">`
+  + [[0, 1], [.25, .85], [.5, .5], [.75, .15], [1, 0]].map(q => `<stop offset="${q[0]}" stop-color="#0e0d14" stop-opacity="${q[1]}"/>`).join('')
+  + `</linearGradient><path fill="url(#${id})" d="${box(HOLES[2], 0)}"/>`;
 document.querySelector('svg').innerHTML =
   // 배경: 괴물컵 로고의 초록(왼쪽 팀)과 보라(오른쪽 팀)
   '<defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" x2="1920" y1="0" y2="0">'
-  + [[0, '#1a4a39'], [.24, '#13332a'], [.42, '#0e0d14'], [.58, '#0e0d14'], [.76, '#2a1c4a'], [1, '#42297a']].map(q => `<stop offset="${q[0]}" stop-color="${q[1]}"/>`).join('') + '</linearGradient>'
+  + [[0, '#14362b'], [.2, '#11261f'], [.38, '#0e0d14'], [.62, '#0e0d14'], [.8, '#1f1735'], [1, '#2f2057']].map(q => `<stop offset="${q[0]}" stop-color="${q[1]}"/>`).join('') + '</linearGradient>'
   + `<clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${HOLES.map(h => box(h, 0)).join('')}"/></clipPath>`
   // 가운데는 롤 화면이 비치는 창. 가장자리를 흐려서 배경으로 서서히 이어지게 한다
   + '<filter id="b" filterUnits="userSpaceOnUse" x="380" y="40" width="1160" height="880"><feGaussianBlur stdDeviation="28"/></filter>'
   + '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><path fill="#fff" d="M0 0H1920V1080H0z"/><rect x="512" y="172" width="896" height="622" rx="150" fill="#000" filter="url(#b)"/></mask></defs>'
   + '<g clip-path="url(#c)"><path fill="url(#bg)" mask="url(#m)" d="M0 0H1920V1080H0z"/>'
-  // 타이머 숫자는 63~113, 그 위 롤 글씨는 59까지다. 구멍 위로 7만큼 롤 배경색을 덮어 글씨를 가리고 위아래 여백을 9로 맞춘다
-  + '<path fill="#04080e" d="M901 54h118v7h-118z"/>'
-  + frame('#2f6350', HOLES.filter((h, i) => i !== 2 && h[0] < 960)) + frame('#54458a', HOLES.filter((h, i) => i !== 2 && h[0] > 960)) + '</g>';
+  + frame('#2f6350', HOLES.filter((h, i) => i !== 2 && h[0] < 960)) + frame('#54458a', HOLES.filter((h, i) => i !== 2 && h[0] > 960)) + '</g>'
+  // 타이머 숫자는 62~113, 그 위 롤 글씨는 58까지라 구멍을 64부터 뚫는다(화면이 5px 밀려도 글씨가 안 보인다).
+  // 롤 배경색은 화면마다 달라서 색을 맞추지 않고, 구멍의 네 가장자리를 오버레이 배경색으로 서서히 덮는다
+  + melt('t', 0, 64, 0, 69) + melt('u', 0, 126, 0, 115) + melt('v', 895, 0, 921, 0) + melt('w', 1025, 0, 999, 0);
+// 양옆 배경에 떠다니는 아주 옅은 입자. 게임이 보이는 칸과 테두리는 오려내서 칸 뒤로 지나가는 것처럼 보인다
+const DUST = { count: 42, color: ['143,229,186', '205,180,255'], fps: 30 };
+const rand = (a, b) => a + Math.random() * (b - a);
+const fields = [].map.call(document.querySelectorAll('.dust'), (canvas, side) => {
+  const g = canvas.getContext('2d'), ox = side ? 1360 : 0;
+  g.beginPath(); g.rect(0, 0, 560, 1080);
+  HOLES.forEach(h => g.rect(h[0] - 2 - ox, h[1] - 2, h[2] + 4, h[3] + 4));
+  g.clip('evenodd');
+  // 선수 칸 뒤에 가려지는 것이 많아 빈 하단에서 더 자주 생긴다. 크기는 반지름 2.5~5 안에서만 고르고, 클수록 옅게 한다
+  const born = (p, old) => {
+    p.r = rand(2.5, 5); p.a = rand(.7, 1.2) * .75 / p.r;
+    p.x = rand(-10, 540); p.y = Math.random() < .65 ? rand(790, 1100) : rand(60, 790); p.vx = rand(-3, 7); p.vy = -rand(5, 15);
+    p.sway = rand(8, 26); p.w = rand(.15, .45); p.ph = rand(0, 6.28); p.life = rand(16, 34); p.t = old ? rand(0, p.life) : 0;
+    return p;
+  };
+  const list = []; for (let i = 0; i < DUST.count; i++) list.push(born({}, true));
+  return dt => {
+    g.clearRect(0, 0, 560, 1080);
+    list.forEach(p => {
+      p.t += dt; if (p.t > p.life) born(p);
+      const x = p.x + p.vx * p.t + Math.sin(p.t * p.w * 2 + p.ph) * p.sway, y = p.y + p.vy * p.t;
+      const inner = (side ? x : 560 - x) / 160; // 가운데로 갈수록 사라진다
+      const a = p.a * Math.min(1, p.t / 4, (p.life - p.t) / 4) * Math.max(0, Math.min(1, inner));
+      if (a < .004) return;
+      const c = 'rgba(' + DUST.color[side] + ',';
+      const s = g.createRadialGradient(x, y, 0, x, y, p.r); // 가장자리만 살짝 부드럽게
+      s.addColorStop(0, c + a + ')'); s.addColorStop(.6, c + a * .85 + ')'); s.addColorStop(1, c + '0)'); g.fillStyle = s;
+      g.beginPath(); g.arc(x, y, p.r, 0, 6.2832); g.fill();
+    });
+  };
+});
+let before = 0;
+requestAnimationFrame(function tick(now) {
+  requestAnimationFrame(tick);
+  if (now - before < 1000 / DUST.fps - 4) return;
+  const dt = Math.min(.1, (now - before) / 1000); before = now; // 숨겼다 켜도 갑자기 튀지 않는다
+  fields.forEach(f => f(dt));
+});
 const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
 let last = '';
 function put(cls, css, value, room) {
@@ -74,6 +116,7 @@ function draw(s) {
       b.textContent = ROLES[n]; t.textContent = name; d.appendChild(b); d.appendChild(t); text.appendChild(d);
     });
   });
+  put('set', 'left:900px;width:120px;text-align:center;top:41px;font-size:18px', 'Timer');
   const set = s.leftWins + s.rightWins + 1;
   put('set', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
