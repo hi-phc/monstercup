@@ -7,7 +7,9 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
-img{position:absolute;left:960px;transform:translateX(-50%)}
+#stage>img{position:absolute;left:960px;transform:translateX(-50%)}
+#support{position:absolute;left:0;top:996px;width:1920px;height:52px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;line-height:52px}
+#support img{height:48px;margin-right:16px}
 .t{position:absolute;white-space:nowrap;line-height:1.15;font-weight:700}
 .t span{display:inline-block}
 .sub{font-weight:500}
@@ -17,7 +19,7 @@ img{position:absolute;left:960px;transform:translateX(-50%)}
 .tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
 .t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><img src="logo.png" alt="괴물컵" style="top:712px;width:350px"><img src="chzzk.png" alt="치지직 제작지원" style="top:1000px;width:290px"><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><img src="logo.png" alt="괴물컵" style="top:712px;width:350px"><div id="support"><img src="chzzk.svg" alt="치지직"><span>제작지원</span></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
@@ -76,7 +78,7 @@ function show(state) {
   if (key === last) return;
   last = key;
   const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
-  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '팀세트픽밴' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
+  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '팀세트픽밴제작지원' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
 if (query.has('demo')) show({ leftWins: 1 });
