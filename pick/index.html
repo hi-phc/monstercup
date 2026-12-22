@@ -7,6 +7,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
+img{position:absolute;left:960px;transform:translateX(-50%)}
 .t{position:absolute;white-space:nowrap;line-height:1.15;font-weight:700}
 .t span{display:inline-block}
 .sub{font-weight:500}
@@ -16,7 +17,7 @@ svg{position:absolute;left:0;top:0}
 .tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
 .t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><img src="logo.png" alt="괴물컵" style="top:712px;width:350px"><img src="chzzk.png" alt="치지직 제작지원" style="top:1000px;width:290px"><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
@@ -67,8 +68,7 @@ function draw(s) {
     put('num', mid + 'top:440px;font-size:130px', v[1]);
   });
   const set = s.leftWins + s.rightWins + 1;
-  put('', 'left:480px;width:960px;text-align:center;top:752px;font-size:88px', '괴물컵');
-  put('sub', 'left:480px;width:960px;text-align:center;top:866px;font-size:34px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('sub', 'left:480px;width:960px;text-align:center;top:868px;font-size:34px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
 function show(state) {
@@ -76,7 +76,7 @@ function show(state) {
   if (key === last) return;
   last = key;
   const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
-  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '괴물컵팀세트픽밴' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
+  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '팀세트픽밴' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
 if (query.has('demo')) show({ leftWins: 1 });
