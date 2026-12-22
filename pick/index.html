@@ -7,7 +7,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;font-family:'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#fff}
 #stage.off{visibility:hidden}
 svg{position:absolute;left:0;top:0}
-video{position:absolute;left:568px;top:268px;width:320px;height:440px}
+video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 #stage>img{position:absolute;left:960px;transform:translateX(-50%)}
 #support{position:absolute;left:560px;top:1002px;width:800px;height:36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:23px;line-height:36px}
 #support i,#support b{display:flex;align-items:center;font-weight:700}
@@ -22,7 +22,7 @@ video{position:absolute;left:568px;top:268px;width:320px;height:440px}
 .tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
 .t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
-<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1138px;top:386px;width:420px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
+<div id="stage" class="off"><svg width="1920" height="1080"></svg><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
@@ -34,8 +34,12 @@ for (let i = 0; i < 5; i++) HOLES.push([16, 148 + 120 * i, 430, 108], [1474, 148
 const box = (h, g) => `M${h[0] - g} ${h[1] - g}h${h[2] + g * 2}v${h[3] + g * 2}h${-h[2] - g * 2}z`;
 const holes = HOLES.map(h => box(h, 0)).join('');
 document.querySelector('svg').innerHTML =
-  `<defs><clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${holes}"/></clipPath></defs><g clip-path="url(#c)">`
-  + '<path fill="#101216" d="M0 0H1920V1080H0z"/>'
+  `<defs><clipPath id="c"><path clip-rule="evenodd" d="M0 0H1920V1080H0z${holes}"/></clipPath>`
+  // 가운데는 롤 화면이 비치는 창. 가장자리를 흐려서 배경으로 서서히 이어지게 한다
+  + '<filter id="b" filterUnits="userSpaceOnUse" x="380" y="40" width="1160" height="880"><feGaussianBlur stdDeviation="28"/></filter>'
+  + '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><path fill="#fff" d="M0 0H1920V1080H0z"/><rect x="512" y="172" width="896" height="622" rx="150" fill="#000" filter="url(#b)"/></mask></defs>'
+  + `<g clip-path="url(#c)">`
+  + '<path fill="#101216" mask="url(#m)" d="M0 0H1920V1080H0z"/>'
   + '<path fill="#171a20" d="M0 760L470 760L330 1080H0zM1920 760H1450L1590 1080H1920z"/>'
   + '<path fill="#123a53" d="M330 24H882V122H330z"/><path fill="#4b1c23" d="M1590 24H1038V122H1590z"/>'
   + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
@@ -67,7 +71,7 @@ function draw(s) {
     });
   });
   const set = s.leftWins + s.rightWins + 1;
-  put('sub', 'left:928px;width:420px;text-align:center;top:570px;font-size:36px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('sub', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px;color:#b9c0cc', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
 function show(state) {
