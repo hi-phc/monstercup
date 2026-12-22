@@ -11,7 +11,10 @@ svg{position:absolute;left:0;top:0}
 .t span{display:inline-block}
 .sub{font-weight:500}
 .num{font-family:Barlow,Bahnschrift,'Malgun Gothic',sans-serif;font-weight:600;text-align:center;line-height:1}
-.l{color:#86d3f3}.r{color:#ff9fa1}
+.tag{position:absolute;display:flex;width:152px;height:29px;line-height:29px;font-size:19px;font-weight:700;text-align:center;white-space:nowrap}
+.tag b{width:46px;font-size:16px}.tag span{flex:1}
+.tag.l b{background:#17709b}.tag.l span{background:#123a53}.tag.r b{background:#b03740}.tag.r span{background:#4b1c23}
+.t.l{color:#86d3f3}.t.r{color:#ff9fa1}
 </style></head><body>
 <div id="stage" class="off"><svg width="1920" height="1080"></svg><div id="text"></div></div>
 <script src="../config.js"></script>
@@ -32,6 +35,7 @@ document.querySelector('svg').innerHTML =
   + '<path fill="#1f9fd8" d="M796 24H882V122H796z"/><path fill="#dd444c" d="M1038 24H1124V122H1038z"/>'
   + '<path fill="#123a53" d="M480 148H1015L905 688H480z"/><path fill="#4b1c23" d="M1440 148H1015L905 688H1440z"/>'
   + `<path fill="#3b414c" fill-rule="evenodd" d="${HOLES.filter((h, i) => i !== 3).map(h => box(h, 2) + box(h, 0)).join('')}"/></g>`;
+const ROLES = ['탑', '정글', '미드', '원딜', '서폿'];
 let last = '';
 function put(cls, css, value, room) {
   const d = document.createElement('div'), s = document.createElement('span');
@@ -44,12 +48,18 @@ function draw(s) {
   const sides = [[s.left, s.leftWins], [s.right, s.rightWins]];
   if (query.has('swap')) sides.reverse();
   sides.forEach((v, i) => {
-    const team = s.captain && TEAMS.find(t => t.name === v[0]), c = i ? 'r' : 'l', cap = team ? '팀 ' + team.captain : '';
+    const found = TEAMS.find(t => t.name === v[0]), team = s.captain && found, c = i ? 'r' : 'l', cap = team ? '팀 ' + team.captain : '';
     // 위쪽 띠
     const edge = i ? 'left:1144px;' : 'right:1144px;';
     put('', edge + `top:${cap ? 32 : 47}px;font-size:42px`, v[0], 430);
     if (cap) put('sub ' + c, edge + 'top:83px;font-size:22px', cap, 430);
     put('num', `left:${i ? 1038 : 796}px;width:86px;top:39px;font-size:68px`, v[1]);
+    // 선수 박스 이름표: 왼쪽 팀은 오른쪽 아래, 오른쪽 팀은 왼쪽 아래. 직접 입력한 팀은 명단이 없어 표시하지 않는다
+    ((found && found.members) || []).forEach((name, n) => {
+      const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span');
+      d.className = 'tag ' + c; d.style.cssText = `left:${i ? 1474 : 294}px;top:${227 + 120 * n}px`;
+      b.textContent = ROLES[n]; t.textContent = name; d.appendChild(b); d.appendChild(t); text.appendChild(d);
+    });
     // 가운데 대진판
     const mid = `left:${i ? 985 : 495}px;width:440px;text-align:center;`;
     put('', mid + 'top:270px;font-size:72px', v[0], 370);
@@ -66,7 +76,7 @@ function show(state) {
   if (key === last) return;
   last = key;
   const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
-  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '괴물컵팀세트픽밴' + TEAMS.map(t => t.captain).join('')))),
+  Promise.race([Promise.all([500, 700].map(w => document.fonts.load(w + " 40px 'IBM Plex Sans KR'", s.left + s.right + '괴물컵팀세트픽밴' + ROLES.join('') + TEAMS.map(t => t.captain + (t.members || []).join('')).join('')))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
 if (query.has('demo')) show({ leftWins: 1 });
