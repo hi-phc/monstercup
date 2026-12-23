@@ -3,17 +3,28 @@
 <style>
 /* OBS 25(Chromium 75)에서도 보여야 하므로 최신 문법은 쓰지 않는다. 움직임은 transform과 opacity만 써서 가볍게 한다 */
 @font-face{font-family:Paperlogy;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2) format('woff2')}
+@font-face{font-family:'NEXON Football Gothic';font-weight:700;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXONFootballGothicBA1.woff) format('woff')}
 html,body{margin:0;background:#07070b;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:url(bg.jpg);color:#fff;font:600 27px/42px Paperlogy,'Malgun Gothic',sans-serif}
 /* 배경은 아래 스크립트가 작게 그린 것을 늘려서 쓴다. 그릴 수 없는 컴퓨터에서는 bg.jpg가 그대로 보인다 */
 canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .glow{position:absolute}
 .glow{width:900px;height:1000px;top:60px}
-#g1{left:-60px;background:radial-gradient(closest-side,rgba(46,190,92,.30),rgba(46,190,92,0))}
-#g2{left:300px;background:radial-gradient(closest-side,rgba(128,62,205,.34),rgba(128,62,205,0))}
-#floor{position:absolute;left:230px;top:850px;width:640px;height:110px;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,0))}
-video{position:absolute;left:266px;top:140px;width:562px;height:780px}
-#logo{position:absolute;left:850px;top:340px;width:930px}
+#g1{left:-150px;background:radial-gradient(closest-side,rgba(46,190,92,.30),rgba(46,190,92,0))}
+#g2{left:210px;background:radial-gradient(closest-side,rgba(128,62,205,.34),rgba(128,62,205,0))}
+#floor{position:absolute;left:140px;top:850px;width:640px;height:110px;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,0))}
+video{position:absolute;left:176px;top:140px;width:562px;height:780px}
+#logo{position:absolute;left:902px;top:112px;width:800px}
+/* 대진과 순위표 칸. 순위표 칸(안쪽 556x324)은 비워 두고, OBS에서 순위표를 이 위에 올린다 */
+.panel{position:absolute;top:500px;height:328px;box-sizing:border-box;border:2px solid #54458a;background:rgba(10,9,15,.82)}
+#match{left:800px;width:420px}
+#table{left:1244px;width:560px}
+#match h2{margin:0;height:66px;font:600 28px/66px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
+#match h2 b{color:#5fd39a;font-weight:600;margin-right:14px}
+.game{height:86px;border-top:1px solid rgba(255,255,255,.12);text-align:center;box-sizing:border-box;padding-top:9px}
+.game small{display:block;font-size:15px;line-height:20px;color:#b9b2cc}
+.game div{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;font:700 29px/44px 'NEXON Football Gothic','Malgun Gothic',sans-serif}
+.game i{font:600 18px/44px Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
 #support{position:absolute;left:460px;top:1000px;width:1000px;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 #support i,#support b{display:flex;align-items:center;font-weight:600}
 #support i:first-child{justify-content:flex-end}
@@ -24,9 +35,14 @@ video{position:absolute;left:266px;top:140px;width:562px;height:780px}
   <div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="floor"></div>
   <video src="statue.webm" poster="statue.webp" loop muted playsinline preload="auto"></video>
   <img id="logo" src="logo.webp" alt="괴물컵">
+  <div class="panel" id="match"></div><div class="panel" id="table"></div>
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
 </div>
 <script>
+// 오늘 대진. 날짜가 바뀌면 여기만 고친다
+const TODAY = { day: '2일차', date: '12.23(수)', first: 4, games: [['뱅어택', '하면하지'], ['베릴클럽', '찬밥'], ['갱생불가', '호종사랑단']] };
+document.getElementById('match').innerHTML = '<h2><b>' + TODAY.day + '</b>' + TODAY.date + '</h2>'
+  + TODAY.games.map((g, i) => '<div class="game"><small>MATCH ' + (TODAY.first + i) + '</small><div><span>' + g[0] + '</span><i>VS</i><span>' + g[1] + '</span></div></div>').join('');
 // 통합 오버레이(overlay/) 안에서는 이 화면이 방송에 나갈 때만 움직인다. 주소로 직접 열면 늘 움직인다
 const video = document.querySelector('video');
 // 초록·보라 연기: 잡음을 잡음으로 두 번 비틀어 천천히 흐르게 한다. 바뀌는 속도는 SPEED로 조절한다
