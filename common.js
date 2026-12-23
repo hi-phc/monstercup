@@ -19,6 +19,7 @@ const DEFAULT_STATE = {
   visible: true,
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
+  screen: 'game', // 방송에 띄울 화면. 'game' = 경기, 'pick' = 픽밴
   plate: DEFAULT_PLATE,
 };
 // 받은 값을 정해진 형식으로만 받아들인다
@@ -32,7 +33,7 @@ function fullState(s) {
   // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
   if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
-    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, plate };
+    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: s.screen === 'pick' ? 'pick' : 'game', plate };
 }
 const DB = typeof FIREBASE_URL === 'string' ? FIREBASE_URL.replace(/\/+$/, '') : '';
 // 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다
@@ -134,10 +135,11 @@ async function patchDb(body) {
 const randomKey = n => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = []; while (a.length < n) { const x = crypto.getRandomValues(new Uint8Array(1))[0]; if (x < A.length * 4) a.push(A[x % A.length]); } return a.join(''); };
 const at = (room, path) => 'rooms/' + room + '/' + path;
 // secret과 새 번호 t를 함께 보내야만 서버 규칙을 통과한다
-// 닉네임은 껐을 때만 names: false로 저장한다. 켜진 상태는 항목이 없는 것과 같다
+// 닉네임은 껐을 때만 names: false로, 화면은 픽밴일 때만 screen: 'pick'으로 저장한다. 항목이 없으면 기본값이다
 const writeState = (room, secret, state, t) => {
   const body = { ...state, t };
   if (body.names !== false) delete body.names;
+  if (body.screen !== 'pick') delete body.screen;
   return patchDb({ [at(room, 'state')]: body, [at(room, 'w/' + secret + '/t')]: t });
 };
 // 처음이면 이 개인키의 주인으로 등록하고, 이미 등록됐으면 주인이 맞는지 확인한다

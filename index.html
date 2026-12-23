@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>괴물컵 팀명 컨트롤러</title>
+<title>괴물컵 컨트롤러</title>
 <style>
 /* OBS 독(구버전 Chromium)에서도 열리므로 flex gap, inset 등은 쓰지 않는다 */
 :root{color-scheme:dark;--bg:#101416;--panel:#191f22;--btn:#252d31;--line:#36424a;--text:#f3f4f2;--dim:#a7b2b7;--gold:#e0b95b;--ok:#4cc38a}
@@ -28,10 +28,15 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 /* 지금 방송 */
 .mine{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .mine small{color:var(--dim);margin-left:10px;font-size:13px}
-.mine div{display:grid;grid-template-columns:auto 1fr auto;grid-gap:8px 12px;align-items:center;margin-top:8px}
+.mine div{display:grid;grid-template-columns:1fr auto;grid-gap:8px 12px;align-items:center;margin-top:8px}
 .mine code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px}
 .mine button{min-width:120px}
 #live{background:var(--panel);border-radius:10px;padding:14px}
+.screens{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px;margin-bottom:14px}
+.screens button{font-size:18px;font-weight:700;min-height:58px;line-height:1.3}
+.screens small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
+.screens button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
+.screens button[aria-pressed=true] small{color:inherit}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 .bar button+button{margin-left:8px}
 #onair{font-weight:700}
@@ -80,18 +85,18 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
-  .mine span{grid-column:1/-1}.mine div{grid-template-columns:1fr auto}
+  .screens button{font-size:16px;padding:10px 4px}
 }
 </style></head><body><main>
-<header><h1>괴물컵 팀명 컨트롤러</h1><div id="status" role="status">연결 확인 중</div></header>
+<header><h1>괴물컵 컨트롤러</h1><div id="status" role="status">연결 확인 중</div></header>
 <div class="notice bad" id="dead" role="alert" hidden><span><b>서버와 연결이 끊겼습니다.</b> 방송 화면은 마지막 상태로 남아 있습니다. 인터넷을 확인해 주세요.</span></div>
 <div class="notice bad" id="lock" role="alert" hidden><span></span></div>
 
 <div id="app" hidden>
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
-  <div><span>상단 경기 오버레이</span><code id="url"></code><button id="copy" aria-label="상단 경기 오버레이 주소 복사">주소 복사</button>
-    <span>픽밴 오버레이</span><code id="url-pick"></code><button id="copy-pick" aria-label="픽밴 오버레이 주소 복사">주소 복사</button></div></div>
+  <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button></div></div>
 <section id="live" aria-label="지금 방송">
+  <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
     <div class="team left" data-side="left"></div>
@@ -111,9 +116,10 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   <div class="fit" id="fit"></div><button id="reset">위치·크기 기본값으로</button></details>
 <details id="help"><summary>OBS 연결 방법</summary>
   <ol><li>OBS <b>소스 목록 → + → 브라우저</b>를 추가합니다.</li>
-  <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다. 게임 장면에는 <b>상단 경기</b>, 챔피언 선택 장면에는 <b>픽밴</b> 주소를 넣습니다.</li>
+  <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다. 주소 하나로 밴픽화면과 인게임화면이 모두 나옵니다.</li>
   <li><b>너비 1920, 높이 1080</b>으로 입력하고 확인을 누릅니다.</li>
   <li>이 소스를 게임 화면보다 위에 두고, 화면 전체에 맞춥니다. (소스 선택 후 Ctrl+F)</li></ol>
+  <p>화면은 맨 위의 <b>밴픽화면 / 인게임화면</b> 버튼으로 바꿉니다. 예전에 넣은 상단 경기 주소는 그대로 쓰면 되고, 따로 넣은 픽밴 오버레이 소스는 지워도 됩니다.</p>
   <p>이미 추가했는데 연결이 안 되면 OBS에서 브라우저 소스를 선택하고 <b>새로고침</b>을 누르세요.</p>
 </details>
 <details><summary>다른 기기나 OBS 독에서 조종하기</summary>
@@ -187,7 +193,7 @@ async function start() {
   if (r === 'denied') return lock('이 개인키로는 조종할 수 없습니다.', '주소를 확인해 주세요. 계속되면 Firebase 규칙이 게시되었는지 확인해야 합니다.');
   save(pair); visit(ROOM, isNew);
   const base = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
-  copier('', base + 'overlay/#'); copier('-pick', base + 'pick/#');
+  copier(base + 'overlay/#');
   $('carry').onclick = async () => {
     try { await navigator.clipboard.writeText(base + '#' + pair); $('carry').textContent = '복사했습니다'; } catch (e) { prompt('이 주소를 복사하세요', base + '#' + pair); }
     setTimeout(() => $('carry').textContent = '조종 주소 복사', 2000);
@@ -234,6 +240,7 @@ for (const box of document.querySelectorAll('.team')) {
 }
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
+for (const s of ['game', 'pick']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
 $('names').onclick = () => change({ names: !S.names });
 $('captain').onchange = () => change({ captain: $('captain').checked });
 $('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } });
@@ -263,7 +270,8 @@ function sizeUp() {
 function render() {
   const total = S.leftWins + S.rightWins, over = total >= SETS;
   $('live').classList.toggle('off', !S.visible);
-  $('onair').textContent = S.visible ? '방송에 표시 중' : '방송에서 숨긴 상태';
+  $('onair').textContent = S.visible ? (S.screen === 'pick' ? '밴픽화면' : '인게임화면') + ' 방송 중' : '방송에서 숨긴 상태';
+  for (const s of ['game', 'pick']) $('to-' + s).setAttribute('aria-pressed', S.screen === s);
   $('show').textContent = S.visible ? '숨기기' : '방송에 표시하기';
   $('names').textContent = S.names ? '닉네임 끄기' : '닉네임 켜기';
   $('score').textContent = S.leftWins + ' : ' + S.rightWins;
@@ -283,9 +291,9 @@ function render() {
 }
 
 // 방송에 찍혀도 개인키가 보이지 않게 가리고, 복사할 때만 넣는다
-function copier(id, address) {
-  const b = $('copy' + id);
-  $('url' + id).textContent = address + '•'.repeat(12);
+function copier(address) {
+  const b = $('copy');
+  $('url').textContent = address + '•'.repeat(12);
   b.onclick = async () => {
     try { await navigator.clipboard.writeText(address + ROOM); b.textContent = '복사했습니다'; }
     catch (e) { prompt('이 주소를 복사하세요', address + ROOM); }

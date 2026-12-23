@@ -29,7 +29,7 @@ video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 <script src="../config.js"></script>
 <script src="../common.js"></script>
 <script>
-// 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기
+// 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기, ?embed = 통합 오버레이(overlay/) 안에서 값을 넘겨받아 보여주기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
 // 롤 화면이 보여야 하는 구멍 [x, y, 너비, 높이] (1920x1080 기준). 앞의 셋은 왼쪽 밴, 오른쪽 밴, 타이머
 const HOLES = [[16, 38, 297, 57], [1607, 38, 297, 57], [895, 64, 130, 62]];
@@ -83,9 +83,10 @@ const fields = [].map.call(document.querySelectorAll('.dust'), (canvas, side) =>
     });
   };
 });
-let before = 0;
+let before = 0, paused = false;
 requestAnimationFrame(function tick(now) {
   requestAnimationFrame(tick);
+  if (paused) return;
   if (now - before < 1000 / DUST.fps - 4) return;
   const dt = Math.min(.1, (now - before) / 1000); before = now; // 숨겼다 켜도 갑자기 튀지 않는다
   fields.forEach(f => f(dt));
@@ -129,8 +130,20 @@ function show(state) {
   Promise.race([Promise.all(["700 40px 'NEXON Football Gothic'", '600 40px Paperlogy', '600 40px Barlow'].map(f => document.fonts.load(f))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
+// 통합 오버레이 안에서는 경기 화면이 떠 있는 동안 동상과 입자를 멈춰 컴퓨터에 부담을 주지 않는다
+function pause(on) {
+  const v = document.querySelector('video');
+  paused = on; v.autoplay = !on;
+  if (on) v.pause(); else { const p = v.play(); if (p) p.catch(() => {}); }
+}
 if (query.has('demo')) show({ leftWins: 1 });
-else {
+else if (query.has('embed')) {
+  pause(true);
+  addEventListener('message', e => {
+    if (e.source !== parent || e.origin !== location.origin) return;
+    show(e.data); pause(!(e.data.visible && e.data.screen === 'pick'));
+  });
+} else {
   const room = location.hash.slice(1);
   const before = carried(), received = autoUpdate();
   if (before) show(before);
