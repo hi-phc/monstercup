@@ -37,10 +37,11 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #rows .row span:last-child{font-size:25px;color:#5fd39a}
 .pop{animation:pop .9s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* 전체 일정: 오늘 경기가 모두 끝나면 stage에 all이 붙는다. 위에는 줄인 동상과 로고, 큰 순위표를, 아래에는 1~5일차를 나란히 둔다 */
+/* 전체 일정: 대기화면 2를 고르면 stage에 all이 붙는다. 위에는 줄인 동상과 로고, 큰 순위표를, 아래에는 1~5일차를 나란히 둔다 */
 #hero,#logo{transform-origin:0 0;transition:transform .7s cubic-bezier(.77,0,.175,1)}
 .panel,#days{transition:opacity .3s}
 .fade .panel,.fade #days{opacity:0}
+.jump *{transition:none!important}
 #days{display:none;position:absolute;left:80px;top:612px;width:1760px;grid-gap:14px}
 .all #days{display:grid}
 .all #match{display:none}
@@ -119,20 +120,22 @@ function drawDays(days, today) {
     box.appendChild(col);
   });
 }
-// 오늘 경기가 모두 두 세트를 마쳤으면 전체 일정으로, 아침 6시에 다음 일차가 오면 다시 오늘 대진으로 돌아온다
+// 대기화면 1은 오늘 대진, 2는 전체 일정이다. 컨트롤러에서 고른다. 일정을 아직 못 받았으면 2를 골라도 오늘 대진을 보여준다
 const stage = document.getElementById('stage');
-let latest = null, swapping = 0;
-const finished = b => !!(b.day && b.days && b.day.games.every(g => g.x + g.y === 2));
-function update(board) {
+let latest = null, wide = false, swapping = 0;
+const isWide = () => wide && !!(latest.day && latest.days);
+function layout() {
+  swapping = 0;
+  stage.classList.toggle('all', isWide()); stage.classList.remove('fade');
+  drawBoard(latest);
+}
+// smooth: 대기화면이 방송에 나가는 중에 1과 2를 바꿀 때만 부드럽게 넘긴다. 다른 화면에서 넘어올 때는 바로 자리를 잡는다
+function update(board, smooth) {
   latest = board;
   if (swapping) return;
-  const all = finished(board);
-  const apply = () => { swapping = 0; stage.classList.toggle('all', finished(latest)); stage.classList.remove('fade'); drawBoard(latest); };
-  if (all === stage.classList.contains('all')) return drawBoard(board);
-  if (!on || !drawn) return apply();
-  // 방송에 나가는 중이면 마지막 점수를 잠깐 보여준 뒤 바꾼다
-  if (all) drawBoard(board);
-  swapping = setTimeout(() => { stage.classList.add('fade'); swapping = setTimeout(apply, 320); }, all ? 1500 : 0);
+  if (isWide() === stage.classList.contains('all')) return drawBoard(board);
+  if (smooth && drawn) { stage.classList.add('fade'); swapping = setTimeout(layout, 320); return; }
+  stage.classList.add('jump'); layout(); stage.offsetWidth; stage.classList.remove('jump');
 }
 /* ---- 순위표 ---- */
 const lines = {};
@@ -212,8 +215,10 @@ function run(show) {
 }
 if (new URLSearchParams(location.search).has('embed')) addEventListener('message', e => {
   if (e.source !== parent || e.origin !== location.origin) return;
-  run(e.data.visible && e.data.screen === 'wait');
-  if (e.data.board) update(e.data.board);
+  const was = on, show = e.data.visible && (e.data.screen === 'wait' || e.data.screen === 'wait2');
+  if (show) wide = e.data.screen === 'wait2';
+  run(show);
+  if (e.data.board) update(e.data.board, was && show);
 });
 else run(true);
 </script></body></html>

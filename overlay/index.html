@@ -39,7 +39,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 </div>
 <script src="../config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다 -->
-<script src="../common.js?v=5"></script>
+<script src="../common.js?v=6"></script>
 <script>
 const preview = new URLSearchParams(location.search).has('preview');
 const stage = document.getElementById('stage');
@@ -117,7 +117,7 @@ function drawNames(teams) {
     });
   });
 }
-// 밴픽 화면(../pick/)과 대기 화면(../wait/)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
+// 밴픽 화면(../pick/)과 대기 화면(../wait/)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 대기 1과 2는 같은 화면이 배치만 바꾼다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
 // 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 저장된 옛것 대신 새것을 받는다
 const screens = {};
 let now = null, table = null;
@@ -131,7 +131,7 @@ function drawScreens(s) {
       f.id = name; f.onload = tell; f.src = '../' + name + '/index.html?embed&v=' + Date.parse(document.lastModified);
       document.body.appendChild(f);
     } else tell();
-    f.className = 'screen' + (s.visible && s.screen === name ? ' on' : '');
+    f.className = 'screen' + (s.visible && s.screen.replace('wait2', 'wait') === name ? ' on' : '');
   });
 }
 function show(state) {

@@ -32,7 +32,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .mine code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px}
 .mine button{min-width:120px}
 #live{background:var(--panel);border-radius:10px;padding:14px}
-.screens{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:8px;margin-bottom:14px}
+.screens{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px;margin-bottom:14px}
 .screens button{font-size:18px;font-weight:700;min-height:58px;line-height:1.3}
 .screens small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
 .screens button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
@@ -85,7 +85,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
-  .screens button{font-size:16px;padding:10px 4px}
+  .screens{grid-template-columns:1fr 1fr}.screens button{font-size:16px;padding:10px 4px}
   .mine div{grid-template-columns:1fr 1fr}.mine code{grid-column:1/-1}
 }
 </style></head><body><main>
@@ -97,7 +97,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
   <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button><button id="refresh">오버레이 새로고침</button></div></div>
 <section id="live" aria-label="지금 방송">
-  <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면<small>시작 전, 쉬는 시간</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
+  <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
     <div class="team left" data-side="left"></div>
@@ -120,7 +120,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   <li>URL에 맨 위의 <b>내 오버레이 주소</b>를 붙여넣습니다. 주소 하나로 대기화면, 밴픽화면, 인게임화면이 모두 나옵니다.</li>
   <li><b>너비 1920, 높이 1080</b>으로 입력하고 확인을 누릅니다.</li>
   <li>이 소스를 게임 화면보다 위에 두고, 화면 전체에 맞춥니다. (소스 선택 후 Ctrl+F)</li></ol>
-  <p>화면은 맨 위의 <b>대기화면 / 밴픽화면 / 인게임화면</b> 버튼으로 바꿉니다. 예전에 넣은 상단 경기 주소는 그대로 쓰면 되고, 따로 넣은 픽밴 오버레이 소스는 지워도 됩니다.</p>
+  <p>화면은 맨 위의 <b>대기화면 1 / 대기화면 2 / 밴픽화면 / 인게임화면</b> 버튼으로 바꿉니다. 예전에 넣은 상단 경기 주소는 그대로 쓰면 되고, 따로 넣은 픽밴 오버레이 소스는 지워도 됩니다.</p>
   <p>이미 추가했는데 연결이 안 되면 OBS에서 브라우저 소스를 선택하고 <b>새로고침</b>을 누르세요.</p>
   <p>방송 화면이 멈췄거나 예전 화면이 나오면 맨 위의 <b>오버레이 새로고침</b>을 누르세요. 잠깐 깜빡인 뒤 지금 상태로 다시 나옵니다.</p>
 </details>
@@ -135,7 +135,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 </main>
 <script src="config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다. 새 화면에 저장된 옛 common.js가 섞이면 저장이 거부될 수 있다 -->
-<script src="common.js?v=5"></script>
+<script src="common.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -243,7 +243,7 @@ for (const box of document.querySelectorAll('.team')) {
 }
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
-for (const s of ['wait', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
+for (const s of ['wait', 'wait2', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
 $('refresh').onclick = () => {
   if (!loaded || $('refresh').disabled) return;
   change({ reload: Date.now() });
@@ -279,8 +279,8 @@ function sizeUp() {
 function render() {
   const total = S.leftWins + S.rightWins, over = total >= SETS;
   $('live').classList.toggle('off', !S.visible);
-  $('onair').textContent = S.visible ? ({ wait: '대기화면', pick: '밴픽화면' }[S.screen] || '인게임화면') + ' 방송 중' : '방송에서 숨긴 상태';
-  for (const s of ['wait', 'pick', 'game']) $('to-' + s).setAttribute('aria-pressed', S.screen === s);
+  $('onair').textContent = S.visible ? ({ wait: '대기화면 1', wait2: '대기화면 2', pick: '밴픽화면' }[S.screen] || '인게임화면') + ' 방송 중' : '방송에서 숨긴 상태';
+  for (const s of ['wait', 'wait2', 'pick', 'game']) $('to-' + s).setAttribute('aria-pressed', S.screen === s);
   $('show').textContent = S.visible ? '숨기기' : '방송에 표시하기';
   $('names').textContent = S.names ? '닉네임 끄기' : '닉네임 켜기';
   $('score').textContent = S.leftWins + ' : ' + S.rightWins;

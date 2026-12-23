@@ -11,7 +11,7 @@ const TEAMS = [
 const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 62, size: 30 };
 const INNER_EDGE = 482;
 const SETS = 2; // BO2
-const SCREENS = ['pick', 'wait']; // 'game'은 기본값이라 저장하지 않는다
+const SCREENS = ['pick', 'wait', 'wait2']; // 'game'은 기본값이라 저장하지 않는다
 const DEFAULT_STATE = {
   left: '갱생불가',
   right: '하면하지',
@@ -20,7 +20,7 @@ const DEFAULT_STATE = {
   visible: true,
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
-  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기
+  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기 1(오늘 대진), 'wait2' = 대기 2(1~5일차)
   reload: 0, // 컨트롤러에서 '오버레이 새로고침'을 누른 시각
   plate: DEFAULT_PLATE,
 };
