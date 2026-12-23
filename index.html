@@ -25,10 +25,6 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .notice.bad{background:#4d2024}
 .notice span{margin:4px 12px 4px 0}
 
-/* 순위표 */
-.rank{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-.rank span{margin:4px 12px 4px 0}.rank small{display:block;color:var(--dim);font-size:13px}
-
 /* 지금 방송 */
 .mine{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .mine small{color:var(--dim);margin-left:10px;font-size:13px}
@@ -108,7 +104,6 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
       <button id="swap"><span aria-hidden="true">⇄</span>좌우 교체<small>스코어도 함께 이동</small></button></div>
     <div class="team right" data-side="right"></div>
   </div>
-  <div class="rank"><span><b id="rank-time"></b><small id="rank-info"></small></span><button id="hold"></button></div>
 </section>
 
 <div class="settings">
@@ -138,13 +133,13 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 </main>
 <script src="config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다. 새 화면에 저장된 옛 common.js가 섞이면 저장이 거부될 수 있다 -->
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const other = side => side === 'left' ? 'right' : 'left';
 let S = fullState(), loaded = false, sending = false, queued = false;
-let hintSwap = false, board = null;
+let hintSwap = false;
 
 /* ---- 저장과 동기화 ---- */
 function change(patch) {
@@ -206,7 +201,6 @@ async function start() {
   };
   $('app').hidden = false; sizeUp();
   listen(ROOM, d => { remote = d; if (!sending && !((d && d.t || 0) < mine)) adopt(); }, ok => { if ($('lock').hidden) link(ok); });
-  listen('', b => { board = fullBoard(b) || board; rank(); }, () => {}, '/board');
 }
 addEventListener('hashchange', () => { if (location.hash) location.reload(); });
 
@@ -248,7 +242,6 @@ for (const box of document.querySelectorAll('.team')) {
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
 for (const s of ['wait', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
-$('hold').onclick = () => change({ hold: !S.hold });
 $('names').onclick = () => change({ names: !S.names });
 $('captain').onchange = () => change({ captain: $('captain').checked });
 $('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } });
@@ -275,15 +268,7 @@ function sizeUp() {
   const k = $('strip').clientWidth / 1920;
   $('scene').style.transform = `scale(${k})`; $('strip').style.height = 130 * k + 'px';
 }
-// 시트에서 마지막으로 넘어온 시각. 시트를 고쳤는데 그대로면 아직 넘어오지 않은 것이다
-function rank() {
-  const day = t => new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }), t = board && board.t;
-  $('rank-time').textContent = !t ? '순위표 아직 없음' : '순위표 ' + (day(t) === day(Date.now()) ? '' : day(t) + ' ') + new Date(t).toLocaleTimeString('ko-KR', { hour12: false }) + ' 도착';
-  $('rank-info').textContent = S.hold ? '자동 반영을 멈췄습니다. 방송에는 멈추기 전 순위표가 나갑니다' : '시트를 고치면 방송에 바로 나갑니다';
-  $('hold').textContent = S.hold ? '순위표 자동 반영 켜기' : '순위표 자동 반영 끄기';
-}
 function render() {
-  rank();
   const total = S.leftWins + S.rightWins, over = total >= SETS;
   $('live').classList.toggle('off', !S.visible);
   $('onair').textContent = S.visible ? ({ wait: '대기화면', pick: '밴픽화면' }[S.screen] || '인게임화면') + ' 방송 중' : '방송에서 숨긴 상태';
