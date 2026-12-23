@@ -56,6 +56,35 @@ function listen(room, onData, onLink) {
   open();
   setInterval(() => { const quiet = Date.now() - seen; if (quiet > 75000 || (es.readyState === 2 && quiet > 5000)) open(); }, 2000);
 }
+// 오버레이 자동 업데이트. 새 버전이 올라오면 방송 화면에 안 보이는 동안에만 다시 불러온다. 실패하면 지금 화면을 그대로 둔다
+const UPDATE = { every: 5 * 60e3, settle: 11 * 60e3, hidden: 3000 };
+function autoUpdate() {
+  const mine = Date.parse(document.lastModified); // 지금 떠 있는 파일의 수정 시각
+  if (!/^https?:$/.test(location.protocol) || !mine) return;
+  let shown = true, busy = false, timer = 0;
+  const hidden = () => document.hidden || !shown;
+  // 새 버전이면 그 수정 시각, 아니면 0. 캐시(10분)가 모두 끝나도록 올린 지 11분이 지난 것만 받는다
+  const newer = async () => {
+    const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const made = Date.parse(r.headers.get('last-modified')), now = Date.parse(r.headers.get('date'));
+    return r.ok && made > mine && now - made > UPDATE.settle ? made : 0;
+  };
+  const check = async () => {
+    if (busy || !hidden()) return;
+    busy = true;
+    try {
+      const made = await newer(), q = new URLSearchParams(location.search);
+      // 같은 버전으로 두 번 시도하지 않는다. 주소 뒤 옵션과 개인키(#)는 그대로 둔다
+      if (made && hidden() && q.get('u') !== String(made)) { q.set('u', made); location.replace(location.pathname + '?' + q + location.hash); }
+    } catch (e) {}
+    busy = false;
+  };
+  // 장면을 잠깐 넘겼다 돌아올 수 있으니 3초 넘게 안 보일 때만 확인한다
+  const later = () => { clearTimeout(timer); if (hidden()) timer = setTimeout(check, UPDATE.hidden); };
+  document.addEventListener('visibilitychange', later);
+  addEventListener('obsSourceVisibleChanged', e => { shown = !(e.detail && e.detail.visible === false); later(); });
+  setInterval(check, UPDATE.every);
+}
 // 여러 위치를 한 번에 쓴다. 'ok' | 'denied' | 'offline'
 async function patchDb(body) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);

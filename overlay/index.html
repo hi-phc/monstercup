@@ -107,5 +107,6 @@ if (preview) addEventListener('message', e => { if (e.source === parent && e.ori
 else {
   const room = location.hash.slice(1);
   if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, show, () => {});
+  autoUpdate();
 }
 </script></body></html>
