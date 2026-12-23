@@ -132,7 +132,7 @@ function update(board) {
   if (!on || !drawn) return apply();
   // 방송에 나가는 중이면 마지막 점수를 잠깐 보여준 뒤 바꾼다
   if (all) drawBoard(board);
-  swapping = setTimeout(() => { stage.classList.add('fade'); swapping = setTimeout(apply, 320); }, all ? 4000 : 0);
+  swapping = setTimeout(() => { stage.classList.add('fade'); swapping = setTimeout(apply, 320); }, all ? 1500 : 0);
 }
 /* ---- 순위표 ---- */
 const lines = {};
