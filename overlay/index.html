@@ -13,7 +13,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 /* 전환 효과가 화면을 다 덮은 순간에는 뒤의 화면을 서서히가 아니라 바로 바꾼다 */
 .cut .screen,.cut #stage{transition:none}
 #iris{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none;pointer-events:none}
-/* 인게임으로 넘어온 직후의 팀 소개. 4초 보여준 뒤 0.5초 동안 가운데로 모이며 사라진다 */
+/* 인게임으로 넘어온 직후의 팀 소개. 10초 보여준 뒤 0.5초 동안 가운데로 모이며 사라진다 */
 #versus{position:absolute;left:0;top:492px;width:1920px;height:96px;z-index:4;visibility:hidden;pointer-events:none}
 #versus.go{visibility:visible}
 #versus div{position:absolute;top:0;width:500px;height:96px;box-sizing:border-box;padding-bottom:2px;display:flex;flex-direction:column;justify-content:center;opacity:0}
@@ -27,10 +27,10 @@ html,body{margin:0;background:transparent;overflow:hidden}
 #versus .l i{color:#86d3f3}#versus .r i{color:#ff9fa1}
 /* 두 팀 판 사이의 비스듬한 틈을 그대로 채우는 VS */
 #versus em{position:absolute;left:902px;top:0;width:116px;height:96px;line-height:97px;background:#0d0b14;-webkit-clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);font-family:Barlow,Bahnschrift,sans-serif;font-weight:600;font-style:normal;font-size:34px;text-align:center;color:#fff;opacity:0}
-#versus.go .l{animation:from-left 4.5s both}#versus.go .r{animation:from-right 4.5s both}#versus.go em{animation:vs 4.5s both}
-@keyframes from-left{0%{opacity:0;transform:translateX(-70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.05,1)}98%,100%{opacity:0;transform:scale(.05,1)}}
-@keyframes from-right{0%{opacity:0;transform:translateX(70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.05,1)}98%,100%{opacity:0;transform:scale(.05,1)}}
-@keyframes vs{0%{opacity:0;animation-timing-function:ease-out}8%,95%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{opacity:0;transform:scale(0,1)}}
+#versus.go .l{animation:from-left 10.5s both}#versus.go .r{animation:from-right 10.5s both}#versus.go em{animation:vs 10.5s both}
+@keyframes from-left{0%{opacity:0;transform:translateX(-70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}5.14%,95.24%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}98.71%{opacity:1;transform:scale(.05,1)}99.14%,100%{opacity:0;transform:scale(.05,1)}}
+@keyframes from-right{0%{opacity:0;transform:translateX(70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}5.14%,95.24%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}98.71%{opacity:1;transform:scale(.05,1)}99.14%,100%{opacity:0;transform:scale(.05,1)}}
+@keyframes vs{0%{opacity:0;animation-timing-function:ease-out}3.43%,97.86%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{opacity:0;transform:scale(0,1)}}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
 .name{position:absolute;box-sizing:border-box;padding-top:5px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
@@ -191,7 +191,7 @@ const versus = (() => {
       if (!now.left || !now.right) return;
       write('.l', now.left); write('.r', now.right);
       box.offsetWidth; box.classList.add('go');
-      timer = setTimeout(stop, 4550);
+      timer = setTimeout(stop, 10550);
     }, wait);
   } };
 })();
