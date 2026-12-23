@@ -14,22 +14,23 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .cut .screen,.cut #stage{transition:none}
 #iris{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none;pointer-events:none}
 /* 인게임으로 넘어온 직후의 팀 소개. 4초 보여준 뒤 0.5초 동안 가운데로 모이며 사라진다 */
-#versus{position:absolute;left:0;top:430px;width:1920px;height:220px;z-index:4;visibility:hidden;pointer-events:none}
+#versus{position:absolute;left:0;top:492px;width:1920px;height:96px;z-index:4;visibility:hidden;pointer-events:none}
 #versus.go{visibility:visible}
-#versus div{position:absolute;top:0;width:860px;height:220px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;opacity:0}
-#versus .l{right:960px;padding-right:130px;align-items:flex-end;transform-origin:100% 50%;background:linear-gradient(to left,rgba(18,58,83,.96),rgba(18,58,83,.9) 55%,rgba(18,58,83,0))}
-#versus .r{left:960px;padding-left:130px;align-items:flex-start;transform-origin:0 50%;background:linear-gradient(to right,rgba(75,28,35,.96),rgba(75,28,35,.9) 55%,rgba(75,28,35,0))}
-#versus div:after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px}
-#versus .l:after{background:linear-gradient(to left,#1f9fd8 45%,rgba(31,159,216,0))}
-#versus .r:after{background:linear-gradient(to right,#dd444c 45%,rgba(221,68,76,0))}
-#versus b{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif;font-weight:700;line-height:1.1;white-space:nowrap;color:#fff}
-#versus i{font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-style:normal;font-size:30px;line-height:1;margin-top:10px;white-space:nowrap}
+#versus div{position:absolute;top:0;width:500px;height:96px;box-sizing:border-box;padding-bottom:2px;display:flex;flex-direction:column;justify-content:center;opacity:0}
+#versus .l{left:424px;padding-right:54px;align-items:flex-end;transform-origin:536px 50%;background:linear-gradient(to left,#123a53 62%,rgba(18,58,83,0));-webkit-clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%);clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%)}
+#versus .r{left:996px;padding-left:54px;align-items:flex-start;transform-origin:-36px 50%;background:linear-gradient(to right,#4b1c23 62%,rgba(75,28,35,0));-webkit-clip-path:polygon(22px 0,100% 0,100% 100%,0 100%);clip-path:polygon(22px 0,100% 0,100% 100%,0 100%)}
+#versus div:after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px}
+#versus .l:after{background:linear-gradient(to left,#1f9fd8 50%,rgba(31,159,216,0))}
+#versus .r:after{background:linear-gradient(to right,#dd444c 50%,rgba(221,68,76,0))}
+#versus b{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif;font-weight:700;line-height:1.08;white-space:nowrap;color:#fff}
+#versus i{font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-style:normal;font-size:18px;line-height:1;margin-top:5px;white-space:nowrap}
 #versus .l i{color:#86d3f3}#versus .r i{color:#ff9fa1}
-#versus em{position:absolute;left:885px;top:35px;width:150px;height:150px;line-height:150px;border-radius:50%;background:#0d0b14;box-shadow:0 0 0 4px #fff;font-family:Barlow,Bahnschrift,sans-serif;font-weight:600;font-style:normal;font-size:72px;text-align:center;color:#fff;opacity:0}
+/* 두 팀 판 사이의 비스듬한 틈을 그대로 채우는 VS */
+#versus em{position:absolute;left:902px;top:0;width:116px;height:96px;line-height:97px;background:#0d0b14;-webkit-clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);font-family:Barlow,Bahnschrift,sans-serif;font-weight:600;font-style:normal;font-size:34px;text-align:center;color:#fff;opacity:0}
 #versus.go .l{animation:from-left 4.5s both}#versus.go .r{animation:from-right 4.5s both}#versus.go em{animation:vs 4.5s both}
-@keyframes from-left{0%{opacity:0;transform:translateX(-160px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.02,.45)}98%,100%{opacity:0;transform:scale(.02,.45)}}
-@keyframes from-right{0%{opacity:0;transform:translateX(160px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.02,.45)}98%,100%{opacity:0;transform:scale(.02,.45)}}
-@keyframes vs{0%,3%{opacity:0;transform:scale(.7);animation-timing-function:cubic-bezier(.16,1,.3,1)}13%,95%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{opacity:0;transform:scale(.1)}}
+@keyframes from-left{0%{opacity:0;transform:translateX(-70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.05,1)}98%,100%{opacity:0;transform:scale(.05,1)}}
+@keyframes from-right{0%{opacity:0;transform:translateX(70px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.05,1)}98%,100%{opacity:0;transform:scale(.05,1)}}
+@keyframes vs{0%{opacity:0;animation-timing-function:ease-out}8%,95%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{opacity:0;transform:scale(0,1)}}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
 .name{position:absolute;box-sizing:border-box;padding-top:5px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
@@ -181,8 +182,8 @@ const versus = (() => {
   const write = (side, name) => {
     const el = box.querySelector(side), b = el.firstElementChild, i = el.lastElementChild, team = now.captain && TEAMS.find(t => t.name === name);
     b.textContent = name; i.textContent = team ? '팀 ' + team.captain : ''; i.style.display = team ? '' : 'none';
-    let size = 104;
-    do b.style.fontSize = size + 'px'; while (b.offsetWidth > 640 && (size -= 4) > 40);
+    let size = 48;
+    do b.style.fontSize = size + 'px'; while (b.offsetWidth > 350 && (size -= 2) > 20);
   };
   return { stop, start(wait) {
     stop();
