@@ -13,6 +13,23 @@ html,body{margin:0;background:transparent;overflow:hidden}
 /* 전환 효과가 화면을 다 덮은 순간에는 뒤의 화면을 서서히가 아니라 바로 바꾼다 */
 .cut .screen,.cut #stage{transition:none}
 #iris{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none;pointer-events:none}
+/* 인게임으로 넘어온 직후의 팀 소개. 4초 보여준 뒤 0.5초 동안 가운데로 모이며 사라진다 */
+#versus{position:absolute;left:0;top:430px;width:1920px;height:220px;z-index:4;visibility:hidden;pointer-events:none}
+#versus.go{visibility:visible}
+#versus div{position:absolute;top:0;width:860px;height:220px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;opacity:0}
+#versus .l{right:960px;padding-right:130px;align-items:flex-end;transform-origin:100% 50%;background:linear-gradient(to left,rgba(18,58,83,.96),rgba(18,58,83,.9) 55%,rgba(18,58,83,0))}
+#versus .r{left:960px;padding-left:130px;align-items:flex-start;transform-origin:0 50%;background:linear-gradient(to right,rgba(75,28,35,.96),rgba(75,28,35,.9) 55%,rgba(75,28,35,0))}
+#versus div:after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px}
+#versus .l:after{background:linear-gradient(to left,#1f9fd8 45%,rgba(31,159,216,0))}
+#versus .r:after{background:linear-gradient(to right,#dd444c 45%,rgba(221,68,76,0))}
+#versus b{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif;font-weight:700;line-height:1.1;white-space:nowrap;color:#fff}
+#versus i{font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-style:normal;font-size:30px;line-height:1;margin-top:10px;white-space:nowrap}
+#versus .l i{color:#86d3f3}#versus .r i{color:#ff9fa1}
+#versus em{position:absolute;left:885px;top:35px;width:150px;height:150px;line-height:150px;border-radius:50%;background:#0d0b14;box-shadow:0 0 0 4px #fff;font-family:Barlow,Bahnschrift,sans-serif;font-weight:600;font-style:normal;font-size:72px;text-align:center;color:#fff;opacity:0}
+#versus.go .l{animation:from-left 4.5s both}#versus.go .r{animation:from-right 4.5s both}#versus.go em{animation:vs 4.5s both}
+@keyframes from-left{0%{opacity:0;transform:translateX(-160px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.02,.45)}98%,100%{opacity:0;transform:scale(.02,.45)}}
+@keyframes from-right{0%{opacity:0;transform:translateX(160px);animation-timing-function:cubic-bezier(.16,1,.3,1)}12%,89%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.7,0,.84,0)}97%{opacity:1;transform:scale(.02,.45)}98%,100%{opacity:0;transform:scale(.02,.45)}}
+@keyframes vs{0%,3%{opacity:0;transform:scale(.7);animation-timing-function:cubic-bezier(.16,1,.3,1)}13%,95%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}100%{opacity:0;transform:scale(.1)}}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
 .name{position:absolute;box-sizing:border-box;padding-top:5px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
@@ -142,13 +159,41 @@ function paint() {
 function drawScreens(s) {
   const was = now;
   now = s;
-  const covered = aired && was.visible && s.visible && base(aired) !== base(s.screen) && iris(() => {
+  if (!s.visible || s.screen !== 'game') versus.stop();
+  const change = aired && was.visible && s.visible && base(aired) !== base(s.screen);
+  const covered = change && iris(() => {
+    const from = aired;
     aired = now.screen;
     document.body.classList.add('cut'); paint(); document.body.offsetWidth; document.body.classList.remove('cut');
+    if (from !== 'game' && aired === 'game' && now.visible) versus.start((IRIS.hold + IRIS.open) * 1000 - 100);
   });
-  if (!covered) aired = s.screen;
+  if (!covered) { aired = s.screen; if (change && aired === 'game' && !document.hidden) versus.start(0); }
   paint();
 }
+// 팀 vs 팀 소개. 다른 화면에서 인게임으로 전환했을 때만 나온다. 처음 열 때, 새로고침, 숨겼다 다시 보일 때는 나오지 않는다
+const versus = (() => {
+  const box = document.createElement('div');
+  box.id = 'versus';
+  box.innerHTML = '<div class="l"><b></b><i></i></div><div class="r"><b></b><i></i></div><em>VS</em>';
+  document.body.appendChild(box);
+  let timer = 0;
+  const stop = () => { clearTimeout(timer); box.classList.remove('go'); };
+  const write = (side, name) => {
+    const el = box.querySelector(side), b = el.firstElementChild, i = el.lastElementChild, team = now.captain && TEAMS.find(t => t.name === name);
+    b.textContent = name; i.textContent = team ? '팀 ' + team.captain : ''; i.style.display = team ? '' : 'none';
+    let size = 104;
+    do b.style.fontSize = size + 'px'; while (b.offsetWidth > 640 && (size -= 4) > 40);
+  };
+  return { stop, start(wait) {
+    stop();
+    timer = setTimeout(() => {
+      if (!now.left || !now.right) return;
+      write('.l', now.left); write('.r', now.right);
+      box.offsetWidth; box.classList.add('go');
+      timer = setTimeout(stop, 4550);
+    }, wait);
+  } };
+})();
 // 화면 전환 효과. 화면이 쥐 머리 모양으로 오므라들어 닫히면 swap을 부르고, 같은 모양으로 열리며 새 화면이 드러난다. 전환할 때만 그린다.
 // 쓸 수 없으면(그래픽 오류, 안 보이는 상태) false를 돌려주고, 부른 쪽은 효과 없이 바로 바꾼다
 const IRIS = { close: .6, hold: .1, open: .6 }; // 초
