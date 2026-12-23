@@ -26,9 +26,9 @@ html,body{margin:0;background:transparent;overflow:hidden}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
 /* 양옆 선수 이름표. 게임 아이디를 덮고 초상화 박스 윗선에 딱 붙는다. 동그란 궁극기 표시와 겹치는 곳만 mask로 파낸다. 이름은 박스 폭 가운데에 둔다 */
-.tag{position:absolute;box-sizing:border-box;width:85px;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:16px;color:#fff;text-align:center;white-space:nowrap}
-.tag.l{left:0;padding-right:8px;-webkit-mask-image:radial-gradient(circle at 72.8px 34.3px,transparent 13px,#000 13.7px);mask-image:radial-gradient(circle at 72.8px 34.3px,transparent 13px,#000 13.7px)}
-.tag.r{right:0;padding-left:4px;-webkit-mask-image:radial-gradient(circle at 10.1px 34.3px,transparent 13px,#000 13.7px);mask-image:radial-gradient(circle at 10.1px 34.3px,transparent 13px,#000 13.7px)}
+.tag{position:absolute;box-sizing:border-box;width:83px;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:16px;color:#fff;text-align:center;white-space:nowrap}
+.tag.l{left:0;padding-right:6px;-webkit-mask-image:radial-gradient(circle at 72.8px 34.3px,transparent 13px,#000 13.7px);mask-image:radial-gradient(circle at 72.8px 34.3px,transparent 13px,#000 13.7px)}
+.tag.r{right:0;padding-left:2px;-webkit-mask-image:radial-gradient(circle at 8.1px 34.3px,transparent 13px,#000 13.7px);mask-image:radial-gradient(circle at 8.1px 34.3px,transparent 13px,#000 13.7px)}
 </style></head><body>
 <div id="stage" class="off">
   <div class="plate" id="left"><svg></svg><div class="name"><span></span><i></i></div></div>
