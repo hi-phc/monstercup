@@ -60,7 +60,6 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #swap span{font-size:22px;line-height:1;display:block}
 #swap.hint{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 #swap small{display:block;font-weight:400;color:var(--dim)}
-#undo{width:100%;margin-top:12px}
 
 details{border-top:1px solid var(--line);padding:12px 0}
 summary{cursor:pointer;font-weight:700;padding:4px 0}
@@ -100,7 +99,6 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
       <button id="swap"><span aria-hidden="true">⇄</span>좌우 교체<small>스코어도 함께 이동</small></button></div>
     <div class="team right" data-side="right"></div>
   </div>
-  <button id="undo"></button>
 </section>
 
 <div class="settings">
@@ -134,14 +132,11 @@ const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const other = side => side === 'left' ? 'right' : 'left';
 let S = fullState(), loaded = false, sending = false, queued = false;
-let past = [], hintSwap = false;
+let hintSwap = false;
 
 /* ---- 저장과 동기화 ---- */
-function change(patch, label) {
+function change(patch) {
   if (!loaded) return;
-  const top = past[past.length - 1];
-  if (!(top && label === '위치·크기 조절' && top.label === label)) past.push({ label, state: S }); // 슬라이더는 한 번으로 묶는다
-  past = past.slice(-30);
   S = { ...S, ...patch }; render(); send();
 }
 const push = f => { if (f.contentWindow) f.contentWindow.postMessage(S, location.origin); };
@@ -160,7 +155,7 @@ async function send() {
     r = await writeState(ROOM, KEY, S, mine);
   } while (queued && r === 'ok');
   sending = false;
-  if (r !== 'ok') { mine = 0; past = []; adopt(); render(); if (r === 'denied') lock('이 개인키로는 조종할 수 없습니다.', '페이지를 새로고침해 주세요.'); else link(false); }
+  if (r !== 'ok') { mine = 0; adopt(); render(); if (r === 'denied') lock('이 개인키로는 조종할 수 없습니다.', '페이지를 새로고침해 주세요.'); else link(false); }
   else if (remote && remote.t > mine) adopt();
 }
 function link(ok) { const e = $('status'); e.textContent = ok ? '서버 연결됨' : '연결 끊김'; e.className = ok ? 'ok' : ''; $('dead').hidden = ok; }
@@ -203,13 +198,13 @@ function score(side, n) {
   if (n === S[side + 'Wins']) return;
   const rest = Math.min(S[other(side) + 'Wins'], SETS - n);
   hintSwap = n + rest === 1;
-  change({ [side + 'Wins']: n, [other(side) + 'Wins']: rest }, `${S[side]} 점수 ${n}`);
+  change({ [side + 'Wins']: n, [other(side) + 'Wins']: rest });
 }
 function pick(side, name) {
   if (!name || name === S[side]) return;
   hintSwap = false;
-  if (S[other(side)] === name) change(swapped(), '좌우 교체');
-  else change({ [side]: name, leftWins: 0, rightWins: 0 }, '팀 변경');
+  if (S[other(side)] === name) change(swapped());
+  else change({ [side]: name, leftWins: 0, rightWins: 0 });
 }
 
 /* ---- 화면 만들기 ---- */
@@ -231,19 +226,18 @@ for (const box of document.querySelectorAll('.team')) {
   form.onsubmit = e => { e.preventDefault(); pick(side, u.input.value.trim()); u.input.value = ''; };
   box.append(u.plate, wins, teams, form);
 }
-$('swap').onclick = () => { hintSwap = false; change(swapped(), '좌우 교체'); };
-$('show').onclick = () => change({ visible: !S.visible }, S.visible ? '숨기기' : '표시하기');
-$('names').onclick = () => change({ names: !S.names }, S.names ? '닉네임 끄기' : '닉네임 켜기');
-$('undo').onclick = () => { const h = past.pop(); if (!h) return; hintSwap = false; S = h.state; render(); send(); };
-$('captain').onchange = () => change({ captain: $('captain').checked }, '팀장 이름 표시 변경');
-$('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } }, '위치·크기 기본값');
+$('swap').onclick = () => { hintSwap = false; change(swapped()); };
+$('show').onclick = () => change({ visible: !S.visible });
+$('names').onclick = () => change({ names: !S.names });
+$('captain').onchange = () => change({ captain: $('captain').checked });
+$('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } });
 
 const FIT = [['shift', '좌우 벌리기', -200, 250], ['y', '위아래 위치', 0, 200], ['width', '너비', 180, 460], ['height', '높이', 40, 110], ['size', '글자 크기', 16, 60]];
 for (const [k, label, min, max] of FIT) {
   const l = el('label', label); l.htmlFor = 'fit-' + k;
   const [r, n] = ['range', 'number'].map(type => Object.assign(el('input'), { type, min, max }));
   r.id = 'fit-' + k; n.id = 'num-' + k; n.setAttribute('aria-label', label + ' 숫자 입력');
-  const set = v => { if (v !== '' && isFinite(v)) change({ plate: { ...S.plate, [k]: Math.min(max, Math.max(min, Math.round(+v))) } }, '위치·크기 조절'); };
+  const set = v => { if (v !== '' && isFinite(v)) change({ plate: { ...S.plate, [k]: Math.min(max, Math.max(min, Math.round(+v))) } }); };
   r.oninput = () => set(r.value); n.onchange = () => { set(n.value); n.value = S.plate[k]; };
   $('fit').append(l, r, n);
 }
@@ -276,8 +270,6 @@ function render() {
     u.wins.forEach((b, n) => b.setAttribute('aria-pressed', S[side + 'Wins'] === n));
     u.teams.forEach((b, i) => b.setAttribute('aria-pressed', S[side] === TEAMS[i].name));
   }
-  const last = past[past.length - 1];
-  $('undo').disabled = !last; $('undo').textContent = last ? '되돌리기: ' + last.label : '되돌리기';
 
   $('captain').checked = S.captain;
   for (const [k] of FIT) { $('fit-' + k).value = S.plate[k]; if (document.activeElement !== $('num-' + k)) $('num-' + k).value = S.plate[k]; }
