@@ -21,6 +21,7 @@ const DEFAULT_STATE = {
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
   screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기
+  reload: 0, // 컨트롤러에서 '오버레이 새로고침'을 누른 시각
   plate: DEFAULT_PLATE,
 };
 // 받은 값을 정해진 형식으로만 받아들인다
@@ -34,7 +35,7 @@ function fullState(s) {
   // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
   if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
-    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', plate };
+    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', reload: num(s.reload, 0), plate };
 }
 // 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }], day: { name, date, games: [{ n, a, b, x, y }] }, days: [day, ...] }로 올린다. day는 오늘 대진과 점수, days는 모든 일차다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
 function fullBoard(b) {
@@ -128,6 +129,38 @@ function autoUpdate() {
     if (pressed && Date.now() - asked > UPDATE.press) { asked = Date.now(); check(true); }
   };
 }
+// 새로고침 신호. 처음 받은 값은 기준으로만 삼고, 그 뒤에 다른 숫자로 바뀌면 한 번만 true를 돌려준다. 그래서 다시 열려도 되풀이되지 않는다
+//  - 오버레이 하나: 방의 state/reload. 컨트롤러 버튼이 쓴다
+//  - 모든 오버레이: board/reload. Firebase 콘솔에서만 쓸 수 있다. 시트에서 새 순위표가 오면 지워지지만 문제없다
+function reloadSignal() {
+  let was;
+  return v => {
+    v = typeof v === 'number' && isFinite(v) ? v : 0;
+    const go = was !== undefined && v !== 0 && v !== was;
+    was = v;
+    return go;
+  };
+}
+// 저장된 옛 파일을 모두 새로 받은 뒤 다시 연다. 하나라도 못 받으면 지금 화면을 그대로 두고 3초 뒤 다시 해 본다
+let reloading = false;
+async function reloadNow(state) {
+  if (reloading) return;
+  reloading = true;
+  for (let i = 0; i < 5; i++) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+    try {
+      const files = [...document.scripts, ...document.querySelectorAll('iframe')].map(e => e.src).filter(src => src.startsWith(location.origin + '/'));
+      const q = new URLSearchParams(location.search);
+      q.set('r', Date.now());
+      const next = location.pathname + '?' + q;
+      await Promise.all([next, '../common.js', ...files].map(async f => { const r = await fetch(f, { cache: 'reload', signal: stop.signal }); await r.text(); if (!r.ok) throw new Error(f); }));
+      // 새 화면이 서버를 기다리는 동안 비지 않도록 지금 값을 넘긴다
+      try { if (state) sessionStorage.setItem('last', JSON.stringify([location.hash, JSON.stringify(state)])); } catch (e) {}
+      return location.replace(next + location.hash);
+    } catch (e) { clearTimeout(timer); stop.abort(); await new Promise(r => setTimeout(r, 3000)); }
+  }
+  reloading = false;
+}
 // 자동 업데이트로 다시 열렸으면 직전 값을 돌려준다. 한 번만 쓴다
 function carried() {
   try {
@@ -148,11 +181,12 @@ async function patchDb(body) {
 const randomKey = n => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = []; while (a.length < n) { const x = crypto.getRandomValues(new Uint8Array(1))[0]; if (x < A.length * 4) a.push(A[x % A.length]); } return a.join(''); };
 const at = (room, path) => 'rooms/' + room + '/' + path;
 // secret과 새 번호 t를 함께 보내야만 서버 규칙을 통과한다
-// 닉네임은 껐을 때만 names: false로, 화면은 인게임이 아닐 때만 screen으로 저장한다. 항목이 없으면 기본값이다
+// 닉네임은 껐을 때만 names: false로, 화면은 인게임이 아닐 때만 screen으로, 새로고침 신호는 보낸 적이 있을 때만 reload로 저장한다. 항목이 없으면 기본값이다
 const writeState = (room, secret, state, t) => {
   const body = { ...state, t };
   if (body.names !== false) delete body.names;
   if (!SCREENS.includes(body.screen)) delete body.screen;
+  if (!body.reload) delete body.reload;
   return patchDb({ [at(room, 'state')]: body, [at(room, 'w/' + secret + '/t')]: t });
 };
 // 처음이면 이 개인키의 주인으로 등록하고, 이미 등록됐으면 주인이 맞는지 확인한다

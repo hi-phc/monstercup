@@ -28,7 +28,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 /* 지금 방송 */
 .mine{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:12px}
 .mine small{color:var(--dim);margin-left:10px;font-size:13px}
-.mine div{display:grid;grid-template-columns:1fr auto;grid-gap:8px 12px;align-items:center;margin-top:8px}
+.mine div{display:grid;grid-template-columns:1fr auto auto;grid-gap:8px 12px;align-items:center;margin-top:8px}
 .mine code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 10px}
 .mine button{min-width:120px}
 #live{background:var(--panel);border-radius:10px;padding:14px}
@@ -86,6 +86,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
   .screens button{font-size:16px;padding:10px 4px}
+  .mine div{grid-template-columns:1fr 1fr}.mine code{grid-column:1/-1}
 }
 </style></head><body><main>
 <header><h1>괴물컵 컨트롤러</h1><div id="status" role="status">연결 확인 중</div></header>
@@ -94,7 +95,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 
 <div id="app" hidden>
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
-  <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button></div></div>
+  <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button><button id="refresh">오버레이 새로고침</button></div></div>
 <section id="live" aria-label="지금 방송">
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면<small>시작 전, 쉬는 시간</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
@@ -121,6 +122,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   <li>이 소스를 게임 화면보다 위에 두고, 화면 전체에 맞춥니다. (소스 선택 후 Ctrl+F)</li></ol>
   <p>화면은 맨 위의 <b>대기화면 / 밴픽화면 / 인게임화면</b> 버튼으로 바꿉니다. 예전에 넣은 상단 경기 주소는 그대로 쓰면 되고, 따로 넣은 픽밴 오버레이 소스는 지워도 됩니다.</p>
   <p>이미 추가했는데 연결이 안 되면 OBS에서 브라우저 소스를 선택하고 <b>새로고침</b>을 누르세요.</p>
+  <p>방송 화면이 멈췄거나 예전 화면이 나오면 맨 위의 <b>오버레이 새로고침</b>을 누르세요. 잠깐 깜빡인 뒤 지금 상태로 다시 나옵니다.</p>
 </details>
 <details><summary>다른 기기나 OBS 독에서 조종하기</summary>
   <p>개인키는 이 브라우저에 저장됩니다. 휴대폰이나 OBS 독에서도 같은 오버레이를 조종하려면 아래 주소로 여세요. <b>이 주소를 받은 사람은 누구나 내 오버레이를 조종할 수 있으니 남에게 주지 마세요.</b></p>
@@ -133,7 +135,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 </main>
 <script src="config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다. 새 화면에 저장된 옛 common.js가 섞이면 저장이 거부될 수 있다 -->
-<script src="common.js?v=4"></script>
+<script src="common.js?v=5"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -242,6 +244,12 @@ for (const box of document.querySelectorAll('.team')) {
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
 for (const s of ['wait', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
+$('refresh').onclick = () => {
+  if (!loaded || $('refresh').disabled) return;
+  change({ reload: Date.now() });
+  $('refresh').disabled = true; $('refresh').textContent = '보냈습니다';
+  setTimeout(() => { $('refresh').disabled = false; $('refresh').textContent = '오버레이 새로고침'; }, 5000);
+};
 $('names').onclick = () => change({ names: !S.names });
 $('captain').onchange = () => change({ captain: $('captain').checked });
 $('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } });

@@ -39,7 +39,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 </div>
 <script src="../config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다 -->
-<script src="../common.js?v=4"></script>
+<script src="../common.js?v=5"></script>
 <script>
 const preview = new URLSearchParams(location.search).has('preview');
 const stage = document.getElementById('stage');
@@ -152,8 +152,10 @@ else {
   const before = carried(), received = autoUpdate();
   if (before) show(before);
   if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) {
-    listen(room, s => { show(s); received(s); }, () => {});
-    listen('', b => { table = fullBoard(b) || table; if (now) drawScreens(now); }, () => {}, '/board');
+    const mine = reloadSignal(), all = reloadSignal();
+    let state = null;
+    listen(room, s => { state = s; show(s); received(s); if (mine(s && s.reload)) reloadNow(state); }, () => {});
+    listen('', b => { table = fullBoard(b) || table; if (now) drawScreens(now); if (all(b && b.reload)) reloadNow(state); }, () => {}, '/board');
   }
 }
 </script></body></html>
