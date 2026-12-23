@@ -33,6 +33,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .mine button{min-width:120px}
 #live{background:var(--panel);border-radius:10px;padding:14px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar button+button{margin-left:8px}
 #onair{font-weight:700}
 #onair::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--ok)}
 #live.off #onair{color:var(--dim)}
@@ -92,7 +93,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   <div><span>상단 경기 오버레이</span><code id="url"></code><button id="copy" aria-label="상단 경기 오버레이 주소 복사">주소 복사</button>
     <span>픽밴 오버레이</span><code id="url-pick"></code><button id="copy-pick" aria-label="픽밴 오버레이 주소 복사">주소 복사</button></div></div>
 <section id="live" aria-label="지금 방송">
-  <div class="bar"><span id="onair"></span><button id="show"></button></div>
+  <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
     <div class="team left" data-side="left"></div>
     <div class="mid"><div id="score"></div><div id="phase"></div>
@@ -232,6 +233,7 @@ for (const box of document.querySelectorAll('.team')) {
 }
 $('swap').onclick = () => { hintSwap = false; change(swapped(), '좌우 교체'); };
 $('show').onclick = () => change({ visible: !S.visible }, S.visible ? '숨기기' : '표시하기');
+$('names').onclick = () => change({ names: !S.names }, S.names ? '닉네임 끄기' : '닉네임 켜기');
 $('undo').onclick = () => { const h = past.pop(); if (!h) return; hintSwap = false; S = h.state; render(); send(); };
 $('captain').onchange = () => change({ captain: $('captain').checked }, '팀장 이름 표시 변경');
 $('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } }, '위치·크기 기본값');
@@ -263,6 +265,7 @@ function render() {
   $('live').classList.toggle('off', !S.visible);
   $('onair').textContent = S.visible ? '방송에 표시 중' : '방송에서 숨긴 상태';
   $('show').textContent = S.visible ? '숨기기' : '방송에 표시하기';
+  $('names').textContent = S.names ? '닉네임 끄기' : '닉네임 켜기';
   $('score').textContent = S.leftWins + ' : ' + S.rightWins;
   $('phase').textContent = !over ? `${total + 1}세트 진행 중`
     : '경기 종료, ' + (S.leftWins === S.rightWins ? '무승부' : (S.leftWins > S.rightWins ? S.left : S.right) + ' 승리');
