@@ -24,11 +24,12 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #match h2 b{color:#5fd39a;font-weight:600;margin-right:14px}
 .game{height:86px;border-top:1px solid rgba(255,255,255,.12);text-align:center;box-sizing:border-box;padding-top:9px}
 .game small{display:block;font-size:15px;line-height:20px;color:#b9b2cc}
-.game div{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;font:700 29px/44px 'NEXON Football Gothic','Malgun Gothic',sans-serif}
+.game div{display:grid;grid-template-columns:1fr 80px 1fr;align-items:center;font:700 29px/44px 'NEXON Football Gothic','Malgun Gothic',sans-serif}
 .game i{font:600 18px/44px Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
+.game .score{font:600 32px/44px Barlow,'Malgun Gothic',sans-serif;color:#5fd39a}
 /* 순위표: 제목 66 + 머리글 30 + 줄 228. 줄은 자리를 옮길 때 미끄러진다 */
 #table h2{margin:0;height:66px;font:600 28px/66px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
-.row{display:grid;grid-template-columns:68px 1fr 62px 62px 62px 88px;align-items:center;text-align:center}
+.row{display:grid;grid-template-columns:62px 1fr 56px 54px 54px 54px 80px;align-items:center;text-align:center}
 .cols{height:30px;font-size:15px;line-height:30px;color:#b9b2cc}
 #rows{position:relative;height:228px;overflow:hidden}
 #rows .row{position:absolute;left:0;top:0;width:556px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.12);font:600 22px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;transition:transform .7s cubic-bezier(.77,0,.175,1),opacity .3s}
@@ -50,32 +51,48 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
 </div>
 <script>
-// 이 파일의 수정 시각을 붙여, 새로 올리면 저장된 옛 대진 대신 새것을 받는다
-document.write('<script src="../today.js?v=' + Date.parse(document.lastModified) + '"><\/script>');
-</script>
-<script>
-document.getElementById('match').innerHTML = '<h2><b>' + TODAY.day + '</b>' + TODAY.date + '</h2>'
-  + TODAY.games.map((g, i) => '<div class="game"><small>MATCH ' + (TODAY.first + i) + '</small><div><span>' + g[0] + '</span><i>VS</i><span>' + g[1] + '</span></div></div>').join('');
+/* ---- 오늘 대진 ---- */
+let day = '';
+function drawDay(d) {
+  const key = JSON.stringify([d.name, d.date, d.games.map(g => [g.n, g.a, g.b])]), box = document.getElementById('match');
+  if (key !== day) {
+    day = key;
+    box.innerHTML = '<h2><b></b><span></span></h2>' + d.games.map(() => '<div class="game"><small></small><div><span></span><i></i><span></span></div></div>').join('');
+    box.querySelector('b').textContent = d.name; box.querySelector('h2 span').textContent = d.date;
+  }
+  d.games.forEach((g, i) => {
+    const [small, line] = box.querySelectorAll('.game')[i].children, mid = line.children[1], was = mid.textContent;
+    small.textContent = 'MATCH ' + g.n;
+    line.children[0].textContent = g.a; line.children[2].textContent = g.b;
+    const now = g.x + g.y ? g.x + ' : ' + g.y : 'VS'; // 아직 0:0이면 VS
+    if (was === now) return;
+    mid.textContent = now; mid.className = g.x + g.y ? 'score' : '';
+    if (was) { mid.offsetWidth; mid.classList.add('pop'); }
+  });
+}
 /* ---- 순위표 ---- */
 const lines = {};
 let drawn = '';
 function drawBoard(board) {
-  const key = JSON.stringify(board && board.rows);
-  if (!board || key === drawn) return;
+  if (!board) return;
+  if (board.day) drawDay(board.day);
+  const key = JSON.stringify(board.rows);
+  if (key === drawn) return;
   drawn = key;
   const table = document.getElementById('table');
-  if (!table.firstChild) table.innerHTML = '<h2>풀리그 순위표</h2><div class="row cols"><span>순위</span><span>팀</span><span>승</span><span>무</span><span>패</span><span>승점</span></div><div id="rows"></div>';
+  if (!table.firstChild) table.innerHTML = '<h2>풀리그 순위표</h2><div class="row cols"><span>순위</span><span>팀</span><span>경기</span><span>승</span><span>무</span><span>패</span><span>승점</span></div><div id="rows"></div>';
   const area = document.getElementById('rows'), h = 228 / board.rows.length;
   for (const name in lines) if (!board.rows.some(r => r.name === name)) { area.removeChild(lines[name]); delete lines[name]; }
   board.rows.forEach((r, i) => {
     let line = lines[r.name];
     if (!line) {
       line = lines[r.name] = document.createElement('div');
-      line.className = 'row'; line.innerHTML = '<span></span><b></b><span></span><span></span><span></span><span></span>';
+      line.className = 'row'; line.innerHTML = '<span></span><b></b><span></span><span></span><span></span><span></span><span></span>';
       area.appendChild(line);
     }
     line.style.height = h + 'px'; line.style.transform = 'translateY(' + i * h + 'px)';
-    [r.rank, r.name, r.w, r.d, r.l, r.p].forEach((v, n) => {
+    // 경기 수는 두 세트가 모두 끝난 경기만 센다. 시트의 승, 무, 패가 끝난 경기만 세므로 그 합과 같다
+    [r.rank, r.name, r.w + r.d + r.l, r.w, r.d, r.l, r.p].forEach((v, n) => {
       const cell = line.children[n], was = cell.textContent;
       if (was === String(v)) return;
       cell.textContent = v; cell.className = '';
