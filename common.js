@@ -59,7 +59,8 @@ function listen(room, onData, onLink) {
 }
 // 오버레이 자동 업데이트. 새 버전이 올라오면 다음 중 하나일 때 다시 불러온다. 실패하면 지금 화면을 그대로 둔다
 //  1) 화면에 안 보일 때  2) OBS가 방송도 녹화도 하지 않을 때  3) 컨트롤러 버튼을 눌러 화면이 바뀔 때(방송 중에도)
-const UPDATE = { every: 5 * 60e3, settle: 11 * 60e3, hidden: 3000 };
+// 새 버전 확인은 5분마다, 그리고 버튼을 누를 때마다(3초에 한 번까지) 한다
+const UPDATE = { every: 5 * 60e3, settle: 60e3, same: 60e3, press: 3000, hidden: 3000 };
 // OBS가 방송, 녹화, 가상 카메라를 모두 쉬고 있으면 true. 알 수 없으면 방송 중으로 본다
 const obsIdle = () => new Promise(done => {
   setTimeout(done, 1000, false);
@@ -69,29 +70,37 @@ const obsIdle = () => new Promise(done => {
 function autoUpdate() {
   const mine = Date.parse(document.lastModified); // 지금 떠 있는 파일의 수정 시각
   if (!/^https?:$/.test(location.protocol) || !mine) return () => {};
-  let shown = true, busy = false, timer = 0, ready = false, again = false, last = '';
+  let shown = true, busy = false, timer = 0, again = false, asked = 0, last = '';
   const hidden = () => document.hidden || !shown;
-  // 새 버전이면 그 수정 시각, 아니면 0. 캐시(10분)가 모두 끝나도록 올린 지 11분이 지난 것만 받는다
+  // 새 버전이면 그 수정 시각, 아니면 0. 배포가 자리 잡도록 올린 지 1분이 지난 것만 받는다.
+  // 같은 배포라도 서버마다 수정 시각이 몇 초씩 달라서 1분 안쪽 차이는 같은 버전으로 본다
   const newer = async () => {
     const r = await fetch(location.pathname + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
     const made = Date.parse(r.headers.get('last-modified')), now = Date.parse(r.headers.get('date'));
-    return r.ok && made > mine && now - made > UPDATE.settle ? made : 0;
+    return r.ok && made > mine + UPDATE.same && now - made > UPDATE.settle ? made : 0;
   };
+  // 브라우저에 저장된 옛 js를 새것으로 바꾼다. 하나라도 못 받거나 아직 옛 파일이면 다시 불러오지 않는다
+  const freshen = made => Promise.all([...document.scripts].filter(s => s.src.startsWith(location.origin + '/')).map(async s => {
+    const r = await fetch(s.src, { cache: 'no-cache' });
+    await r.text();
+    if (!r.ok || Date.parse(r.headers.get('last-modified')) < made - UPDATE.same) throw new Error('old');
+  }));
   const check = async pressed => {
     if (busy) { again = again || pressed; return; } // 확인하는 중에 누른 버튼은 끝난 뒤 처리한다
     busy = true;
     try {
       const made = await newer(), q = new URLSearchParams(location.search);
       // 같은 버전으로 두 번 시도하지 않는다. 주소 뒤 옵션과 개인키(#)는 그대로 둔다
-      ready = !!made && q.get('u') !== String(made);
-      if (ready && (pressed || hidden() || await obsIdle())) {
+      const fresh = made && Math.abs(made - q.get('u')) > UPDATE.same;
+      if (fresh && (pressed || hidden() || await obsIdle())) {
+        await freshen(made);
         // 새 화면이 서버를 기다리는 동안 비지 않도록 지금 값을 넘긴다
         try { sessionStorage.setItem('last', JSON.stringify([location.hash, last])); } catch (e) {}
         q.set('u', made); location.replace(location.pathname + '?' + q + location.hash);
       }
     } catch (e) {}
     busy = false;
-    if (again) { again = false; if (ready) check(true); }
+    if (again) { again = false; check(true); }
   };
   // 장면을 잠깐 넘겼다 돌아올 수 있으니 3초 넘게 안 보일 때만 확인한다
   const later = () => { clearTimeout(timer); if (hidden()) timer = setTimeout(() => { if (hidden()) check(false); }, UPDATE.hidden); };
@@ -102,7 +111,7 @@ function autoUpdate() {
   return state => {
     const now = JSON.stringify(state), pressed = last && now !== last;
     last = now;
-    if (pressed && ready) check(true);
+    if (pressed && Date.now() - asked > UPDATE.press) { asked = Date.now(); check(true); }
   };
 }
 // 자동 업데이트로 다시 열렸으면 직전 값을 돌려준다. 한 번만 쓴다
