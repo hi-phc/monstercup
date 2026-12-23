@@ -38,7 +38,8 @@ html,body{margin:0;background:transparent;overflow:hidden}
   <div id="names"></div>
 </div>
 <script src="../config.js"></script>
-<script src="../common.js"></script>
+<!-- common.js를 고치면 v 숫자도 올린다 -->
+<script src="../common.js?v=3"></script>
 <script>
 const preview = new URLSearchParams(location.search).has('preview');
 const stage = document.getElementById('stage');
@@ -116,22 +117,32 @@ function drawNames(teams) {
     });
   });
 }
-// 밴픽 화면(../pick/)과 대기 화면(../wait/)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
+// 밴픽 화면(../pick/)과 대기·엔딩 화면(../wait/ 하나가 둘 다 그린다)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
 // 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 저장된 옛것 대신 새것을 받는다
 const screens = {};
-let now = null;
+let now = null, table = null, latest = null;
 function drawScreens(s) {
   now = s;
   ['pick', 'wait'].forEach(name => {
     let f = screens[name];
-    const tell = () => f.contentWindow.postMessage(now, location.origin);
+    const tell = () => f.contentWindow.postMessage(Object.assign({}, now, { board: table }), location.origin);
     if (!f) {
       f = screens[name] = document.createElement('iframe');
       f.id = name; f.onload = tell; f.src = '../' + name + '/index.html?embed&v=' + Date.parse(document.lastModified);
       document.body.appendChild(f);
     } else tell();
-    f.className = 'screen' + (s.visible && s.screen === name ? ' on' : '');
+    f.className = 'screen' + (s.visible && (s.screen === name || (s.screen === 'end' && name === 'wait')) ? ' on' : '');
   });
+}
+// 순위표 자동 반영을 끄면(hold) 지금 표를 유지한다. 새로고침해도 이어지도록 보여준 표를 이 브라우저에 남긴다
+function drawBoard() {
+  if (!now) return;
+  const was = table;
+  if (now.hold && !table) try { table = fullBoard(JSON.parse(localStorage.getItem('board'))); } catch (e) {}
+  if (!now.hold || !table) table = latest;
+  if (table === was) return;
+  try { localStorage.setItem('board', JSON.stringify(table)); } catch (e) {}
+  drawScreens(now);
 }
 function show(state) {
   const s = fullState(state), key = JSON.stringify(s);
@@ -141,7 +152,7 @@ function show(state) {
   drawNames(s.names ? [s.left, s.right] : []);
   // 컨트롤러 안의 미리보기는 늘 경기 화면만 보여준다
   stage.classList.toggle('off', !s.visible || (!preview && s.screen !== 'game'));
-  if (!preview) drawScreens(s);
+  if (!preview) { drawScreens(s); drawBoard(); }
   first = false;
 }
 // 컨트롤러 안의 미리보기는 컨트롤러가 직접 값을 넘겨준다. 연결이 끊겨도 마지막 팀명은 유지된다
@@ -150,6 +161,9 @@ else {
   const room = location.hash.slice(1);
   const before = carried(), received = autoUpdate();
   if (before) show(before);
-  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, s => { show(s); received(s); }, () => {});
+  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) {
+    listen(room, s => { show(s); received(s); }, () => {});
+    listen('', b => { latest = fullBoard(b) || latest; drawBoard(); }, () => {}, '/board');
+  }
 }
 </script></body></html>

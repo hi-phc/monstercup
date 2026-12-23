@@ -11,6 +11,7 @@ const TEAMS = [
 const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 62, size: 30 };
 const INNER_EDGE = 482;
 const SETS = 2; // BO2
+const SCREENS = ['pick', 'wait', 'end']; // 'game'은 기본값이라 저장하지 않는다
 const DEFAULT_STATE = {
   left: '갱생불가',
   right: '하면하지',
@@ -19,7 +20,8 @@ const DEFAULT_STATE = {
   visible: true,
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
-  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기
+  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기, 'end' = 엔딩
+  hold: false, // true면 시트가 바뀌어도 방송의 순위표를 그대로 둔다
   plate: DEFAULT_PLATE,
 };
 // 받은 값을 정해진 형식으로만 받아들인다
@@ -33,11 +35,19 @@ function fullState(s) {
   // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
   if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
-    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: s.screen === 'pick' || s.screen === 'wait' ? s.screen : 'game', plate };
+    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', hold: s.hold === true, plate };
+}
+// 순위표. 구글 스크립트가 board에 { t, rows: [{ rank, name, w, d, l, p }] }로 올린다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
+function fullBoard(b) {
+  const rows = b && b.rows, count = v => typeof v === 'number' && v >= 0 && v < 1000 && Math.floor(v) === v;
+  if (!Array.isArray(rows) || !rows.length || rows.length > 8 || typeof b.t !== 'number') return null;
+  const names = new Set(rows.map(r => r && r.name));
+  if (names.size !== rows.length || !rows.every(r => r && typeof r.name === 'string' && r.name.trim() && r.name.length <= 20 && [r.rank, r.w, r.d, r.l, r.p].every(count))) return null;
+  return { t: b.t, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
 }
 const DB = typeof FIREBASE_URL === 'string' ? FIREBASE_URL.replace(/\/+$/, '') : '';
-// 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다
-function listen(room, onData, onLink) {
+// 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다. path를 주면 방 대신 그 위치를 받는다
+function listen(room, onData, onLink, path) {
   let es, seen = 0, cache = null;
   const apply = patch => e => {
     seen = Date.now();
@@ -49,7 +59,7 @@ function listen(room, onData, onLink) {
   };
   const open = () => {
     if (es) es.close();
-    seen = Date.now(); es = new EventSource(DB + '/rooms/' + room + '/state.json');
+    seen = Date.now(); es = new EventSource(DB + (path || '/rooms/' + room + '/state') + '.json');
     es.addEventListener('put', apply(false)); es.addEventListener('patch', apply(true));
     es.addEventListener('keep-alive', () => { seen = Date.now(); onLink(true); });
     es.addEventListener('cancel', () => { es.close(); onLink(false); });
@@ -135,11 +145,12 @@ async function patchDb(body) {
 const randomKey = n => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = []; while (a.length < n) { const x = crypto.getRandomValues(new Uint8Array(1))[0]; if (x < A.length * 4) a.push(A[x % A.length]); } return a.join(''); };
 const at = (room, path) => 'rooms/' + room + '/' + path;
 // secret과 새 번호 t를 함께 보내야만 서버 규칙을 통과한다
-// 닉네임은 껐을 때만 names: false로, 화면은 밴픽이나 대기일 때만 screen으로 저장한다. 항목이 없으면 기본값이다
+// 닉네임은 껐을 때만 names: false로, 화면은 인게임이 아닐 때만 screen으로, 순위표 멈춤은 켰을 때만 hold로 저장한다. 항목이 없으면 기본값이다
 const writeState = (room, secret, state, t) => {
   const body = { ...state, t };
   if (body.names !== false) delete body.names;
-  if (body.screen !== 'pick' && body.screen !== 'wait') delete body.screen;
+  if (!SCREENS.includes(body.screen)) delete body.screen;
+  if (body.hold !== true) delete body.hold;
   return patchDb({ [at(room, 'state')]: body, [at(room, 'w/' + secret + '/t')]: t });
 };
 // 처음이면 이 개인키의 주인으로 등록하고, 이미 등록됐으면 주인이 맞는지 확인한다
