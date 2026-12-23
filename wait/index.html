@@ -15,8 +15,7 @@ canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
 #g2{left:210px;background:radial-gradient(closest-side,rgba(128,62,205,.34),rgba(128,62,205,0))}
 #floor{position:absolute;left:140px;top:850px;width:640px;height:110px;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,0))}
 video{position:absolute;left:176px;top:140px;width:562px;height:780px}
-#logo{position:absolute;left:902px;top:112px;width:800px;transform-origin:50% 0;transition:transform .5s cubic-bezier(.77,0,.175,1)}
-.end #logo{transform:translateY(-66px) scale(.42)}
+#logo{position:absolute;left:902px;top:112px;width:800px}
 /* 대진과 순위표 칸. 시트에서 순위표가 오기 전에는 순위표 칸(안쪽 556x324)이 비어 있다 */
 .panel{position:absolute;top:500px;height:328px;box-sizing:border-box;border:2px solid #54458a;background:rgba(10,9,15,.82)}
 #match{left:800px;width:420px}
@@ -27,10 +26,6 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .game small{display:block;font-size:15px;line-height:20px;color:#b9b2cc}
 .game div{display:grid;grid-template-columns:1fr 54px 1fr;align-items:center;font:700 29px/44px 'NEXON Football Gothic','Malgun Gothic',sans-serif}
 .game i{font:600 18px/44px Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
-/* 엔딩화면: 대진 목록에 끝난 경기와 다음 경기를 표시한다 */
-.end .done{opacity:.42}
-.end .next{background:rgba(95,211,154,.13)}
-.end .next small{color:#5fd39a}
 /* 순위표: 제목 66 + 머리글 30 + 줄 228. 줄은 자리를 옮길 때 미끄러진다 */
 #table h2{margin:0;height:66px;font:600 28px/66px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
 .row{display:grid;grid-template-columns:68px 1fr 62px 62px 62px 88px;align-items:center;text-align:center}
@@ -39,24 +34,8 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #rows .row{position:absolute;left:0;top:0;width:556px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.12);font:600 22px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;transition:transform .7s cubic-bezier(.77,0,.175,1),opacity .3s}
 #rows .row b{padding-top:5px;font:700 23px/1 'NEXON Football Gothic','Malgun Gothic',sans-serif;white-space:nowrap}
 #rows .row span:last-child{font-size:25px;color:#5fd39a}
-.end #rows .l{background:linear-gradient(90deg,rgba(31,159,216,.34),rgba(31,159,216,.06))}
-.end #rows .r{background:linear-gradient(90deg,rgba(221,68,76,.34),rgba(221,68,76,.06))}
 .pop{animation:pop .9s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* 경기 결과 */
-#result{position:absolute;left:800px;top:204px;width:1004px;height:272px;box-sizing:border-box;border:2px solid #54458a;background:rgba(10,9,15,.82);opacity:0;visibility:hidden}
-.end #result{opacity:1;visibility:visible;transition:opacity .4s .15s}
-#result h2{margin:0;height:58px;font:600 24px/58px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
-#result h2 b{color:#5fd39a;font-weight:600;margin-right:12px}
-#result>div{display:grid;grid-template-columns:1fr 280px 1fr;align-items:center;height:210px;text-align:center}
-#result p{margin:0;font:700 60px/72px 'NEXON Football Gothic','Malgun Gothic',sans-serif;white-space:nowrap}
-#result p span{display:inline-block}
-#result small{display:block;font-size:24px;line-height:36px;height:36px}
-#a small{color:#86d3f3}#b small{color:#ff9fa1}
-.lost{opacity:.5}
-#sets{font:600 118px/1 Barlow,'Malgun Gothic',sans-serif;display:grid;grid-template-columns:1fr 40px 1fr;align-items:center}
-#sets i{font-style:normal;font-size:64px;color:#b9b2cc}
-#sets span:first-child{color:#3db4ea}#sets span:last-child{color:#f0636a}
 #support{position:absolute;left:460px;top:1000px;width:1000px;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 #support i,#support b{display:flex;align-items:center;font-weight:600}
 #support i:first-child{justify-content:flex-end}
@@ -67,7 +46,6 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
   <div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="floor"></div>
   <video src="statue.webm" poster="statue.webp" loop muted playsinline preload="auto"></video>
   <img id="logo" src="logo.webp" alt="괴물컵">
-  <div id="result"><h2></h2><div><div id="a"><p><span></span></p><small></small></div><div id="sets"><span></span><i>:</i><span></span></div><div id="b"><p><span></span></p><small></small></div></div></div>
   <div class="panel" id="match"></div><div class="panel" id="table"></div>
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
 </div>
@@ -104,33 +82,6 @@ function drawBoard(board) {
       if (was) { cell.offsetWidth; cell.className = 'pop'; } // 바뀐 숫자만 다시 나타난다
     });
   });
-}
-/* ---- 엔딩화면: 컨트롤러의 팀명과 점수로 결과를 그린다 ---- */
-function drawEnd(s) {
-  const at = TODAY.games.findIndex(g => g.includes(s.left) && g.includes(s.right)), over = s.leftWins + s.rightWins >= 2;
-  const head = document.querySelector('#result h2');
-  head.innerHTML = '<b></b><span></span>';
-  head.firstChild.textContent = at < 0 ? '' : TODAY.day + ' MATCH ' + (TODAY.first + at);
-  head.lastChild.textContent = '경기 결과';
-  [['a', s.left, s.leftWins, s.rightWins], ['b', s.right, s.rightWins, s.leftWins]].forEach(([id, name, mine, theirs], i) => {
-    const box = document.getElementById(id), text = box.querySelector('span');
-    text.textContent = name; text.style.transform = '';
-    if (text.offsetWidth > 330) text.style.transform = 'scale(' + 330 / text.offsetWidth + ')';
-    text.style.marginLeft = text.style.marginRight = Math.min(0, (330 - text.offsetWidth) / 2) + 'px';
-    box.querySelector('small').textContent = !over ? '' : mine > theirs ? '승리' : mine === theirs ? '무승부' : '';
-    box.className = over && mine < theirs ? 'lost' : '';
-    document.getElementById('sets').children[i * 2].textContent = mine;
-  });
-  document.querySelectorAll('.game').forEach((g, i) => {
-    const next = at >= 0 && i === at + 1 && s.screen === 'end';
-    g.className = 'game' + (at >= 0 && i <= at ? ' done' : next ? ' next' : '');
-    g.firstChild.textContent = (next ? '다음 경기 · ' : '') + 'MATCH ' + (TODAY.first + i);
-  });
-  for (const name in lines) lines[name].className = 'row' + (name === s.left ? ' l' : name === s.right ? ' r' : '');
-}
-function update(s) {
-  drawBoard(s.board); drawEnd(s);
-  document.getElementById('stage').className = s.screen === 'end' ? 'end' : '';
 }
 // 통합 오버레이(overlay/) 안에서는 이 화면이 방송에 나갈 때만 움직인다. 주소로 직접 열면 늘 움직인다
 const video = document.querySelector('video');
@@ -179,9 +130,8 @@ function run(show) {
 }
 if (new URLSearchParams(location.search).has('embed')) addEventListener('message', e => {
   if (e.source !== parent || e.origin !== location.origin) return;
-  const on = e.data.screen === 'wait' || e.data.screen === 'end';
-  if (on || e.data.board) update(on ? e.data : Object.assign({}, e.data, { screen: document.getElementById('stage').className || 'wait' }));
-  run(e.data.visible && on);
+  if (e.data.board) drawBoard(e.data.board);
+  run(e.data.visible && e.data.screen === 'wait');
 });
 else run(true);
 </script></body></html>

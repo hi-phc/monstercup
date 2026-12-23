@@ -117,7 +117,7 @@ function drawNames(teams) {
     });
   });
 }
-// 밴픽 화면(../pick/)과 대기·엔딩 화면(../wait/ 하나가 둘 다 그린다)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
+// 밴픽 화면(../pick/)과 대기 화면(../wait/)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
 // 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 저장된 옛것 대신 새것을 받는다
 const screens = {};
 let now = null, table = null, latest = null;
@@ -131,7 +131,7 @@ function drawScreens(s) {
       f.id = name; f.onload = tell; f.src = '../' + name + '/index.html?embed&v=' + Date.parse(document.lastModified);
       document.body.appendChild(f);
     } else tell();
-    f.className = 'screen' + (s.visible && (s.screen === name || (s.screen === 'end' && name === 'wait')) ? ' on' : '');
+    f.className = 'screen' + (s.visible && s.screen === name ? ' on' : '');
   });
 }
 // 순위표 자동 반영을 끄면(hold) 지금 표를 유지한다. 새로고침해도 이어지도록 보여준 표를 이 브라우저에 남긴다

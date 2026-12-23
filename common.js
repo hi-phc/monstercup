@@ -11,7 +11,7 @@ const TEAMS = [
 const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 62, size: 30 };
 const INNER_EDGE = 482;
 const SETS = 2; // BO2
-const SCREENS = ['pick', 'wait', 'end']; // 'game'은 기본값이라 저장하지 않는다
+const SCREENS = ['pick', 'wait']; // 'game'은 기본값이라 저장하지 않는다
 const DEFAULT_STATE = {
   left: '갱생불가',
   right: '하면하지',
@@ -20,7 +20,7 @@ const DEFAULT_STATE = {
   visible: true,
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
-  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기, 'end' = 엔딩
+  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기
   hold: false, // true면 시트가 바뀌어도 방송의 순위표를 그대로 둔다
   plate: DEFAULT_PLATE,
 };
@@ -37,7 +37,7 @@ function fullState(s) {
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
     visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', hold: s.hold === true, plate };
 }
-// 순위표. 구글 스크립트가 board에 { t, rows: [{ rank, name, w, d, l, p }] }로 올린다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
+// 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }] }로 올린다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
 function fullBoard(b) {
   const rows = b && b.rows, count = v => typeof v === 'number' && v >= 0 && v < 1000 && Math.floor(v) === v;
   if (!Array.isArray(rows) || !rows.length || rows.length > 8 || typeof b.t !== 'number') return null;
