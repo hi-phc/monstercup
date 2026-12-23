@@ -25,9 +25,9 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .flash.new{animation:flash .9s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
-/* 양옆 선수 이름표. 팀 색 하나로만 칠한다 */
-.tag{position:absolute;box-sizing:border-box;width:85px;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:16px;color:#fff;text-align:center;white-space:nowrap}
-.tag.l{left:0}.tag.r{right:0}
+/* 양옆 선수 이름표. 팀 색 하나로만 칠하고, 너비는 롤 초상화 박스와 같다 */
+.tag{position:absolute;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:16px;color:#fff;text-align:center;white-space:nowrap}
+.tag.l{left:0;width:78px}.tag.r{right:0;width:80px}
 </style></head><body>
 <div id="stage" class="off">
   <div class="plate" id="left"><svg></svg><div class="name"><span></span><i></i></div></div>
