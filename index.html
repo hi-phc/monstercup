@@ -163,23 +163,29 @@ function lock(title, text) {
   $('app').hidden = true; $('lock').hidden = false; $('status').textContent = '잠김'; $('status').className = '';
   const s = $('lock').firstElementChild; s.textContent = ''; s.append(el('b', title), ' ' + text);
 }
+// 접속기록. 탭을 열 때 한 번, 한국 시각과 개인키 앞 4글자만 남긴다. Firebase 콘솔의 log에서만 볼 수 있다. 실패해도 조종에는 영향이 없다
+function visit(room, isNew) {
+  try { if (sessionStorage.getItem('visit') === room) return; sessionStorage.setItem('visit', room); } catch (e) {}
+  const [day, time] = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19).split('T');
+  patchDb({ ['log/' + day + '/' + time.replace(/:/g, '-') + ' ' + room.slice(0, 4) + ' ' + randomKey(3)]: isNew ? '신규' : '재방문' });
+}
 async function start() {
   if (!DB) return lock('설정이 끝나지 않았습니다.', 'config.js 파일을 GitHub에 함께 올려 주세요.');
   // 처음 열면 개인키를 만들어 이 브라우저에 기억한다. 조종 주소로 열었으면 그 키를 쓰고 주소창에서 지운다
   const slot = 'key:' + DB, form = /^([A-Za-z0-9]{20,40})\.([A-Za-z0-9]{20,64})$/;
   const save = v => { try { localStorage.setItem(slot, v); } catch (e) {} };
-  let pair = location.hash.slice(1), saved = '';
+  let pair = location.hash.slice(1), saved = '', isNew = false;
   try { saved = localStorage.getItem(slot) || ''; } catch (e) {}
   if (pair) {
     history.replaceState(null, '', location.pathname + location.search);
     if (!form.test(pair)) return lock('조종 주소가 올바르지 않습니다.', '끝까지 복사했는지 확인해 주세요. 새로고침하면 내 개인키로 열립니다.');
-  } else pair = form.test(saved) ? saved : randomKey(24) + '.' + randomKey(32);
+  } else { isNew = !form.test(saved); pair = isNew ? randomKey(24) + '.' + randomKey(32) : saved; }
   [, ROOM, KEY] = form.exec(pair);
   $('renew').onclick = () => { if (confirm('새 개인키를 만들까요? 지금 OBS에 넣은 주소는 더 이상 바뀌지 않습니다.')) { save(''); location.reload(); } };
   let r;
   while ((r = await claim(ROOM, KEY)) === 'offline') { link(false); await new Promise(f => setTimeout(f, 3000)); }
   if (r === 'denied') return lock('이 개인키로는 조종할 수 없습니다.', '주소를 확인해 주세요. 계속되면 Firebase 규칙이 게시되었는지 확인해야 합니다.');
-  save(pair);
+  save(pair); visit(ROOM, isNew);
   const base = location.href.split(/[?#]/)[0].replace(/index\.html$/, '');
   copier('', base + 'overlay/#'); copier('-pick', base + 'pick/#');
   $('carry').onclick = async () => {
