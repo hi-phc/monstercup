@@ -126,7 +126,8 @@ function show(state) {
 if (preview) addEventListener('message', e => { if (e.source === parent && e.origin === location.origin) show(e.data); });
 else {
   const room = location.hash.slice(1);
-  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, show, () => {});
-  autoUpdate();
+  const before = carried(), received = autoUpdate();
+  if (before) show(before);
+  if (DB && /^[A-Za-z0-9]{20,40}$/.test(room)) listen(room, s => { show(s); received(s); }, () => {});
 }
 </script></body></html>
