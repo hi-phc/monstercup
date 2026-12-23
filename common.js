@@ -36,16 +36,17 @@ function fullState(s) {
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
     visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', plate };
 }
-// 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }], day: { name, date, games: [{ n, a, b, x, y }] } }로 올린다. day는 오늘 대진과 점수다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
+// 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }], day: { name, date, games: [{ n, a, b, x, y }] }, days: [day, ...] }로 올린다. day는 오늘 대진과 점수, days는 모든 일차다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
 function fullBoard(b) {
   const rows = b && b.rows, count = v => typeof v === 'number' && v >= 0 && v < 1000 && Math.floor(v) === v;
   if (!Array.isArray(rows) || !rows.length || rows.length > 8 || typeof b.t !== 'number') return null;
   const names = new Set(rows.map(r => r && r.name));
   if (names.size !== rows.length || !rows.every(r => r && typeof r.name === 'string' && r.name.trim() && r.name.length <= 20 && [r.rank, r.w, r.d, r.l, r.p].every(count))) return null;
-  const d = b.day, text = v => typeof v === 'string' && v.trim() && v.length <= 20, wins = v => v === 0 || v === 1 || v === 2;
-  const day = d && text(d.name) && text(d.date) && Array.isArray(d.games) && d.games.length && d.games.length <= 4
+  const text = v => typeof v === 'string' && v.trim() && v.length <= 20, wins = v => v === 0 || v === 1 || v === 2;
+  const fullDay = d => d && text(d.name) && text(d.date) && Array.isArray(d.games) && d.games.length && d.games.length <= 4
     && d.games.every(g => g && count(g.n) && text(g.a) && text(g.b) && wins(g.x) && wins(g.y)) ? { name: d.name, date: d.date, games: d.games } : null;
-  return { t: b.t, day, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
+  const days = Array.isArray(b.days) && b.days.length && b.days.length <= 7 && b.days.every(fullDay) ? b.days.map(fullDay) : null;
+  return { t: b.t, day: fullDay(b.day), days, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
 }
 const DB = typeof FIREBASE_URL === 'string' ? FIREBASE_URL.replace(/\/+$/, '') : '';
 // 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다. path를 주면 방 대신 그 위치를 받는다
