@@ -25,10 +25,9 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .flash.new{animation:flash .9s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes flash{0%{opacity:.85}100%{opacity:0}}
-/* 양옆 선수 이름표. 포지션은 화면 바깥쪽, 이름은 안쪽 */
-.tag{position:absolute;display:flex;width:126px;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:17px;color:#fff;text-align:center;white-space:nowrap}
-.tag b{width:39px;font-size:14px;font-weight:600}.tag span{flex:1}
-.tag.l{left:0}.tag.r{right:0;flex-direction:row-reverse}
+/* 양옆 선수 이름표. 화면 바깥쪽 끝에만 밝은 팀 색을 얇게 둔다 */
+.tag{position:absolute;box-sizing:border-box;width:104px;height:23px;line-height:23px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-weight:600;font-size:17px;color:#fff;text-align:center;white-space:nowrap}
+.tag.l{left:0;border-left:4px solid}.tag.r{right:0;border-right:4px solid}
 </style></head><body>
 <div id="stage" class="off">
   <div class="plate" id="left"><svg></svg><div class="name"><span></span><i></i></div></div>
@@ -101,17 +100,16 @@ function draw(side, name, wins, p, showCaptain) {
 }
 // 롤 관전 화면의 게임 아이디 줄(초상화 바로 위)을 덮는다. 위에서부터 탑, 정글, 미드, 원딜, 서폿 순서라고 본다.
 // 직접 입력한 팀은 명단이 없어 표시하지 않는다. 컨트롤러의 '닉네임 끄기'로 이름표만 끈다
-const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'], NAMES = { top: 129, step: 102.7 };
+const NAMES = { top: 129, step: 102.7 };
 function drawNames(teams) {
   const area = document.getElementById('names');
   area.textContent = '';
   teams.forEach((team, i) => {
     const found = TEAMS.find(t => t.name === team), C = COLOR[i ? 'right' : 'left'];
     ((found && found.members) || []).forEach((name, n) => {
-      const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span');
+      const d = document.createElement('div');
       d.className = 'tag ' + (i ? 'r' : 'l'); d.style.top = Math.round(NAMES.top + NAMES.step * n) + 'px';
-      b.style.background = C.main; t.style.background = C.deep;
-      b.textContent = ROLES[n]; t.textContent = name; d.appendChild(b); d.appendChild(t); area.appendChild(d);
+      d.style.background = C.deep; d.style.borderColor = C.main; d.textContent = name; area.appendChild(d);
     });
   });
 }
