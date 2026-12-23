@@ -8,8 +8,8 @@
 html,body{margin:0;background:transparent;overflow:hidden}
 #stage{position:relative;width:1920px;height:1080px;transition:opacity .25s}
 #stage.off{opacity:0}
-#pick{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
-#pick.on{opacity:1;visibility:visible}
+.screen{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.screen.on{opacity:1;visibility:visible}
 .plate{position:absolute}
 .plate svg{position:absolute;left:0;top:0;overflow:visible}
 .name{position:absolute;box-sizing:border-box;padding-top:5px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
@@ -116,18 +116,22 @@ function drawNames(teams) {
     });
   });
 }
-// 픽밴 화면은 ../pick/을 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
-// 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 픽밴 화면도 저장된 옛것 대신 새것을 받는다
-let pick = null, now = null;
-const tellPick = () => pick.contentWindow.postMessage(now, location.origin);
-function drawPick(s) {
+// 밴픽 화면(../pick/)과 대기 화면(../wait/)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
+// 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 저장된 옛것 대신 새것을 받는다
+const screens = {};
+let now = null;
+function drawScreens(s) {
   now = s;
-  if (!pick) {
-    pick = document.createElement('iframe');
-    pick.id = 'pick'; pick.onload = tellPick; pick.src = '../pick/index.html?embed&v=' + Date.parse(document.lastModified);
-    document.body.appendChild(pick);
-  } else tellPick();
-  pick.className = s.visible && s.screen === 'pick' ? 'on' : '';
+  ['pick', 'wait'].forEach(name => {
+    let f = screens[name];
+    const tell = () => f.contentWindow.postMessage(now, location.origin);
+    if (!f) {
+      f = screens[name] = document.createElement('iframe');
+      f.id = name; f.onload = tell; f.src = '../' + name + '/index.html?embed&v=' + Date.parse(document.lastModified);
+      document.body.appendChild(f);
+    } else tell();
+    f.className = 'screen' + (s.visible && s.screen === name ? ' on' : '');
+  });
 }
 function show(state) {
   const s = fullState(state), key = JSON.stringify(s);
@@ -136,8 +140,8 @@ function show(state) {
   draw('left', s.left, s.leftWins, s.plate, s.captain); draw('right', s.right, s.rightWins, s.plate, s.captain);
   drawNames(s.names ? [s.left, s.right] : []);
   // 컨트롤러 안의 미리보기는 늘 경기 화면만 보여준다
-  stage.classList.toggle('off', !s.visible || (!preview && s.screen === 'pick'));
-  if (!preview) drawPick(s);
+  stage.classList.toggle('off', !s.visible || (!preview && s.screen !== 'game'));
+  if (!preview) drawScreens(s);
   first = false;
 }
 // 컨트롤러 안의 미리보기는 컨트롤러가 직접 값을 넘겨준다. 연결이 끊겨도 마지막 팀명은 유지된다
