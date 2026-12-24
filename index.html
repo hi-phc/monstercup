@@ -38,11 +38,11 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .screens button[aria-pressed=true],#to-wait3[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
 .screens button[aria-pressed=true] small,#to-wait3[aria-pressed=true] small{color:inherit}
 #duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
-.final.duel #to-wait3{grid-row:span 2;align-self:stretch}
+#to-wait3{grid-row:span 2;align-self:stretch}
 /* 최종 결과: 풀리그가 끝난 뒤에 쓰는 화면과 1위의 선택 */
 .final{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px 14px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:14px}
 .final>div b small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
-.final>div:not([hidden]){display:grid;grid-template-columns:84px 1fr;grid-gap:12px;align-items:center}
+.final>div{display:grid;grid-template-columns:84px 1fr;grid-gap:12px;align-items:center}
 /* 둘 중 하나를 고르는 묶음. 방송 화면 버튼(금색)과 헷갈리지 않게 보라색을 쓰고, 두 칸을 한 상자로 붙인다 */
 #duel,#foe{display:grid;grid-template-columns:1fr 1fr;border:2px solid #6f58b8;border-radius:10px;overflow:hidden}
 #duel button,#foe button{position:relative;min-height:56px;padding:6px 8px 6px 34px;border:0;border-radius:0;background:#1d1a2b;font-weight:700;line-height:1.3}
@@ -53,6 +53,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 #duel button[aria-pressed=true]::before,#foe button[aria-pressed=true]::before{border-color:#fff;background:#fff;box-shadow:inset 0 0 0 3px #7655d0}
 #duel small,#foe small{display:block;font-weight:400;color:#b9aede}
 #duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
+/* 고를 수 없을 때는 버튼 대신 이유를 적는다 */
+#duel span,#foe span{display:none;grid-column:1/-1;min-height:56px;align-items:center;justify-content:center;padding:0 8px;text-align:center;font-size:15px;color:var(--dim)}
+#duel.empty,#foe.empty{border:2px dashed var(--line)}
+#duel.empty button,#foe.empty button{display:none}#duel.empty span,#foe.empty span{display:flex}
 #duel button:focus-visible,#foe button:focus-visible{outline-offset:-4px}
 #verdict{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}#verdict.warn{color:var(--gold)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -103,7 +107,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
-  .screens,.final{grid-template-columns:1fr 1fr}.final>*{grid-column:1/-1}.final.duel #to-wait3{grid-row:auto}.screens button{font-size:16px;padding:10px 4px}
+  .screens,.final{grid-template-columns:1fr 1fr}.final>*{grid-column:1/-1}#to-wait3{grid-row:auto}.screens button{font-size:16px;padding:10px 4px}
   .mine div{grid-template-columns:1fr 1fr}.mine code{grid-column:1/-1}
 }
 </style></head><body><main>
@@ -117,8 +121,8 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <section id="live" aria-label="지금 방송">
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="final" role="group" aria-label="최종 결과"><button id="to-wait3">최종 결과 화면<small>순위 확정, 단판전, 플레이오프 안내</small></button>
-    <div id="duel-row" hidden><b>단판전 승리<small>둘 중 하나</small></b><div id="duel" role="group" aria-label="단판전 승리 팀"><button></button><button></button></div></div>
-    <div><b>1위의 선택<small>둘 중 하나</small></b><div id="foe" role="group" aria-label="1위가 고른 상대"><button></button><button></button></div></div><p id="verdict" role="status"></p></div>
+    <div><b>단판전 승리<small>둘 중 하나</small></b><div id="duel" role="group" aria-label="단판전 승리 팀"><button></button><button></button><span></span></div></div>
+    <div><b>1위의 선택<small>둘 중 하나</small></b><div id="foe" role="group" aria-label="1위가 고른 상대"><button></button><button></button><span></span></div></div><p id="verdict" role="status"></p></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
     <div class="team left" data-side="left"></div>
@@ -269,8 +273,9 @@ for (const box of document.querySelectorAll('.team')) {
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
 for (const s of ['wait', 'wait2', 'wait3', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
-[...$('duel').children].forEach((b, i) => b.onclick = () => { const name = duelTeams()[i]; change({ duel: S.duel === name ? '' : name, foe: '' }); }); // 다시 누르면 취소
-[...$('foe').children].forEach((b, i) => b.onclick = () => { const name = verdict.list[i + 2].name; change({ foe: S.foe === name ? '' : name }); }); // 다시 누르면 취소
+const pairOf = id => [...$(id).querySelectorAll('button')];
+pairOf('duel').forEach((b, i) => b.onclick = () => { const name = duelTeams()[i]; change({ duel: S.duel === name ? '' : name, foe: '' }); }); // 다시 누르면 취소
+pairOf('foe').forEach((b, i) => b.onclick = () => { const name = verdict.list[i + 2].name; change({ foe: S.foe === name ? '' : name }); }); // 다시 누르면 취소
 $('refresh').onclick = () => {
   if (!loaded || $('refresh').disabled) return;
   change({ reload: Date.now() });
@@ -323,12 +328,15 @@ function prepareDuel() {
 function drawFinal() {
   prepareDuel();
   const v = verdict, ready = !!v && (v.kind === 4 || !!v.win), foe = v ? foeOf(v, S.foe) : '', say = $('verdict');
-  [...$('foe').children].forEach((b, i) => {
-    b.disabled = !ready; b.textContent = ready ? v.list[i + 2].name : i + 3 + '위'; if (ready) b.append(el('small', i + 3 + '위'));
+  // 두 칸 모두 자리는 늘 지키고, 고를 수 없으면 이유를 보여준다
+  const early = !v || v.kind === 'open' ? (v && v.lot ? '추첨 대기' : '풀리그 집계 이전') : '';
+  const block = (id, why) => { $(id).classList.toggle('empty', !!why); $(id).lastElementChild.textContent = why; };
+  block('duel', early || (single() ? '' : '단판전 없음')); block('foe', early || (ready ? '' : '단판전 승리 선택 후 가능'));
+  if (ready) pairOf('foe').forEach((b, i) => {
+    b.textContent = v.list[i + 2].name; b.append(el('small', i + 3 + '위'));
     b.setAttribute('aria-pressed', !!foe && v.list[i + 2].name === foe);
   });
-  $('duel-row').hidden = !single(); $('duel-row').parentNode.classList.toggle('duel', single());
-  if (single()) [...$('duel').children].forEach((b, i) => { const name = duelTeams()[i]; b.textContent = name; b.append(el('small', '승리')); b.setAttribute('aria-pressed', v.win === name); });
+  if (single()) pairOf('duel').forEach((b, i) => { const name = duelTeams()[i]; b.textContent = name; b.append(el('small', '승리')); b.setAttribute('aria-pressed', v.win === name); });
   const lack = v && v.kind === 'open' && !v.lot;
   say.className = lack ? 'warn' : '';
   say.textContent = !v ? '순위표 데이터를 기다리는 중입니다.'
