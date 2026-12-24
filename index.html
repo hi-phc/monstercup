@@ -185,11 +185,13 @@ function adopt() {
 async function send() {
   if (sending) { queued = true; return; }
   sending = true;
-  let r;
+  let r, left = 2; // 순간적으로 끊겨 실패하면 누른 것을 되돌리기 전에 두 번까지 다시 보낸다. 오래 걸린 실패는 바로 알린다
   do {
     queued = false;
+    const began = Date.now();
     mine = Math.max(Date.now(), mine + 1, ((remote && remote.t) || 0) + 1);
     r = await writeState(ROOM, KEY, S, mine);
+    if (r === 'offline' && left && Date.now() - began < 3000) { left--; queued = true; r = 'ok'; await new Promise(f => setTimeout(f, 300)); }
   } while (queued && r === 'ok');
   sending = false;
   if (r !== 'ok') { mine = 0; adopt(); render(); if (r === 'denied') lock('이 개인키로는 조종할 수 없습니다.', '페이지를 새로고침해 주세요.'); else link(false); }
