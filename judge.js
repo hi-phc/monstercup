@@ -1,10 +1,10 @@
 // 풀리그 결과 판정. 대기화면 3, 컨트롤러, 밴픽화면이 함께 쓴다. 고치면 세 곳의 judge.js?v= 숫자도 올린다
 /* ---- 판정 ----
    순위: 승점 > 세트 득실 > 승자승(동률 팀끼리의 경기에서 얻은 승점) > 평균 승리 시간(짧은 팀) > 추첨. 승자승까지 같은 묶음이 4위와 5위에 걸치면 두 팀이 단판으로 가린다
-   받는 값: sets(경기마다 두 세트의 { w: 이긴 쪽 'a'나 'b', t: 초 }), duel({ a, b, w, t } = 4·5위전). 시트의 순위는 4·5위전 결과를 반영하지 못할 수 있어 쓰지 않는다
-   풀리그의 승패나 경기 시간이 하나라도 비었으면 missing에 적고 판정하지 않는다. 4·5위전은 두 팀과 승패만 있으면 끝난 것으로 본다. 시간은 순위에 쓰지 않으므로 없어도 된다(팀이나 승패가 없이 다른 값만 있으면 half에 빠진 것을 적는다)
+   받는 값: sets(경기마다 두 세트의 { w: 이긴 쪽 'a'나 'b', t: 초 }). winner = 컨트롤러에서 고른 4·5위전 승리 팀(4·5위전의 두 팀이 아니면 무시한다). 시트의 순위는 4·5위전 결과를 반영하지 못할 수 있어 쓰지 않는다
+   풀리그의 승패나 경기 시간이 하나라도 비었으면 missing에 적고 판정하지 않는다.
    kind: open = 집계 중, 1 = 두 팀이 4·5위전, 2 = 3팀 동률에서 3위가 먼저 진출, 3 = 3팀 동률에서 6위가 먼저 탈락, 4 = 4·5위전 없음, 0 = 그 밖의 4·5위전(4팀 이상 동률) */
-function judge(b) {
+function judge(b, winner) {
   const T = {}, missing = [], games = [], total = b.rows.length * (b.rows.length - 1) / 2;
   b.rows.forEach(r => T[r.name] = { name: r.name, w: 0, d: 0, l: 0, p: 0, gap: 0, h: 0, sets: 0, sum: 0 });
   (b.days || []).forEach(d => d.games.forEach(g => {
@@ -28,7 +28,7 @@ function judge(b) {
   done.forEach(g => { const A = T[g.a], B = T[g.b]; if (near(A, B)) { if (g.x === g.y) { A.h++; B.h++; } else (g.x > g.y ? A : B).h += 3; } });
   const list = b.rows.map(r => T[r.name]), at = t => t.avg === undefined ? 1e9 : t.avg; // 이긴 세트가 없으면 맨 뒤
   list.sort((a, b) => b.p - a.p || b.gap - a.gap || b.h - a.h || at(a) - at(b));
-  const v = { kind: 'open', list, total, missing, half: '', lot: false, group: null, pair: null, win: '', byTime: [], top: null };
+  const v = { kind: 'open', list, total, missing, lot: false, group: null, pair: null, win: '', byTime: [], top: null };
   if (missing.length || games.length !== total) return v;
   for (let i = 0; i < list.length;) {
     let j = i + 1; while (j < list.length && same(list[i], list[j])) j++;
@@ -45,14 +45,9 @@ function judge(b) {
   }
   if (v.lot) { v.kind = 'open'; v.group = v.pair = v.top = null; return v; }
   if (!v.pair) { v.kind = 4; return v; }
-  const r = b.duel, names = v.pair.map(t => t.name);
-  if (r && (r.w || r.t)) {
-    const teams = r.a !== r.b && names.includes(r.a) && names.includes(r.b);
-    v.half = [teams ? '' : '팀', r.w ? '' : '승패'].filter(Boolean).join(', ');
-    if (!v.half) {
-      v.win = r.w === 'a' ? r.a : r.b;
-      if (list[4].name === v.win) { const t = list[3]; list[3] = list[4]; list[4] = t; }
-    }
+  if (v.pair.some(t => t.name === winner)) {
+    v.win = winner;
+    if (list[4].name === winner) { const t = list[3]; list[3] = list[4]; list[4] = t; }
   }
   return v;
 }

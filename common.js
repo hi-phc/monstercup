@@ -22,6 +22,7 @@ const DEFAULT_STATE = {
   names: true, // 경기 화면 양옆 선수 닉네임 표시
   screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기 1(오늘 대진), 'wait2' = 대기 2(1~5일차), 'wait3' = 대기 3(풀리그 결과)
   reload: 0, // 컨트롤러에서 '오버레이 새로고침'을 누른 시각
+  duel: '', // 4·5위 결정전(단판)에서 이긴 팀
   foe: '', // 대기화면 3에서 1위가 고른 플레이오프 1경기 상대 팀
   plate: DEFAULT_PLATE,
 };
@@ -36,7 +37,7 @@ function fullState(s) {
   // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
   if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
-    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', reload: num(s.reload, 0), foe: text(s.foe, ''), plate };
+    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', reload: num(s.reload, 0), duel: text(s.duel, ''), foe: text(s.foe, ''), plate };
 }
 // 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }], day: { name, date, games: [{ n, a, b, x, y }] }, days: [day, ...] }로 올린다. day는 오늘 대진과 점수, days는 모든 일차다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
 function fullBoard(b) {
@@ -48,11 +49,10 @@ function fullBoard(b) {
   const fullDay = d => d && text(d.name) && text(d.date) && Array.isArray(d.games) && d.games.length && d.games.length <= 4
     && d.games.every(g => g && count(g.n) && text(g.a) && text(g.b) && wins(g.x) && wins(g.y)) ? { name: d.name, date: d.date, games: d.games } : null;
   const days = Array.isArray(b.days) && b.days.length && b.days.length <= 7 && b.days.every(fullDay) ? b.days.map(fullDay) : null;
-  // 대기화면 3용. 없어도 되고, 이상하면 그 값만 버린다. sets = 경기 순서대로 'a1773 b1800'(이긴 쪽과 경기 시간(초). 승패가 없으면 -, 시간이 없으면 0), duel = 4·5위전 { a, b, s: 'a1800' }
+  // 대기화면 3용. 없어도 되고, 이상하면 그 값만 버린다. sets = 경기 순서대로 'a1773 b1800'(이긴 쪽과 경기 시간(초). 승패가 없으면 -, 시간이 없으면 0)
   const set = v => { const m = /^([ab-])(\d{1,5})$/.exec(v); return m && { w: m[1] === '-' ? '' : m[1], t: +m[2] }; };
-  const sets = Array.isArray(b.sets) && b.sets.length <= 28 ? b.sets.map(v => String(v).split(' ').map(set)) : null, d = b.duel, one = d && set(d.s);
-  const duel = one ? { a: text(d.a) ? d.a : '', b: text(d.b) ? d.b : '', w: one.w, t: one.t } : null;
-  return { t: b.t, day: fullDay(b.day), days, sets: sets && sets.every(g => g.length === 2 && g.every(Boolean)) ? sets : null, duel, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
+  const sets = Array.isArray(b.sets) && b.sets.length <= 28 ? b.sets.map(v => String(v).split(' ').map(set)) : null;
+  return { t: b.t, day: fullDay(b.day), days, sets: sets && sets.every(g => g.length === 2 && g.every(Boolean)) ? sets : null, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
 }
 const DB = typeof FIREBASE_URL === 'string' ? FIREBASE_URL.replace(/\/+$/, '') : '';
 // 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다. path를 주면 방 대신 그 위치를 받는다
@@ -192,6 +192,7 @@ const writeState = (room, secret, state, t) => {
   if (body.names !== false) delete body.names;
   if (!SCREENS.includes(body.screen)) delete body.screen;
   if (!body.reload) delete body.reload;
+  if (!body.duel) delete body.duel;
   if (!body.foe) delete body.foe;
   return patchDb({ [at(room, 'state')]: body, [at(room, 'w/' + secret + '/t')]: t });
 };

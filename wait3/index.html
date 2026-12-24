@@ -83,7 +83,6 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .half .team{font-size:28px;line-height:38px}.half small{font-size:18px;line-height:24px}.half span{font-size:22px;line-height:28px}.more{font-size:30px;color:#ffc65c}
 .checking #say b,.checking #ties .ago{color:#ffc65c}
 .ago{font-style:normal}#ties .ago{display:block;font-size:40px;line-height:48px;text-align:center;color:#cbb8ff}
-.duel .wait{color:#cbb8ff;font-size:25px}
 /* 플레이오프 안내: 1위가 상대를 고르면 순위표와 아래 칸 대신 대진표를 크게 보여준다 */
 #bracket{position:absolute;left:470px;top:330px;width:1370px;height:582px;opacity:0}
 .guide #table,.guide #ties,.guide #story{opacity:0}
@@ -223,8 +222,7 @@ function drawStory(v) {
   const p = panel('duel'), h = make('h2', '', undefined, p), d = make('div', '', undefined, p);
   make('b', '', '4·5위 결정전', h); make('span', '', '단판', h);
   make('b', 'team', v.pair[0].name, d); make('i', '', 'VS', d); make('b', 'team', v.pair[1].name, d);
-  make('p', v.half ? 'wait' : '', v.half ? '단판전 집계 중 · ' + v.half + ' 없음 · ' : '이긴 팀이 4위로 플레이오프 진출', p);
-  if (v.half) make('em', 'ago', '', p.lastChild);
+  make('p', '', '이긴 팀이 4위로 플레이오프 진출', p);
 }
 // 승점이 같은 이웃 순위마다 무엇으로 갈렸는지 적는다. 같은 기준으로 이어진 순위는 한 줄로 묶는다
 function drawTies(v) {
@@ -250,15 +248,15 @@ function drawTies(v) {
 function drawAgo() {
   const s = Math.max(0, Math.floor((Date.now() - stamp) / 1000)), m = Math.floor(s / 60);
   const text = s < 60 ? s + '초 전' : m < 60 ? m + '분 ' + s % 60 + '초 전' : Math.floor(m / 60) + '시간 ' + m % 60 + '분 전';
-  document.querySelectorAll('.ago').forEach(e => { e.textContent = text + (e.parentNode.id === 'ties' ? '' : ' 갱신'); });
+  document.querySelectorAll('.ago').forEach(e => { e.textContent = text; });
 }
 setInterval(() => { if (on) drawAgo(); }, 1000);
 function paint() { swapping = 0; drawTable(verdict); drawTies(verdict); drawStory(verdict); drawAgo(); stage.classList.remove('fade'); }
 // smooth: 방송에 나가는 중에 결과가 바뀌면 부드럽게 넘긴다
-// foe: 1위가 고른 플레이오프 1경기 상대. 컨트롤러가 보낸다. 네 팀이 정해진 뒤에 3위나 4위인 팀만 받는다
-function update(board, smooth, foe) {
-  const v = judge(board);
-  v.foe = foeOf(v, foe);
+// s: 컨트롤러가 보낸 값. duel = 4·5위전에서 이긴 팀, foe = 1위가 고른 플레이오프 1경기 상대. 네 팀이 정해진 뒤에 3위나 4위인 팀만 받는다
+function update(board, smooth, s) {
+  const v = judge(board, s.duel);
+  v.foe = foeOf(v, s.foe);
   const key = JSON.stringify(v);
   stamp = board.t; if (drawn) drawAgo();
   if (key === drawn) return;
@@ -316,7 +314,7 @@ if (new URLSearchParams(location.search).has('embed')) addEventListener('message
   if (e.source !== parent || e.origin !== location.origin) return;
   const was = on, show = e.data.visible && e.data.screen === 'wait3';
   run(show);
-  if (e.data.board) update(e.data.board, was && show, e.data.foe);
+  if (e.data.board) update(e.data.board, was && show, e.data);
 });
 else run(true);
 </script></body></html>

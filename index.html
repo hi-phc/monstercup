@@ -36,12 +36,13 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .screens button,#to-wait3{font-size:18px;font-weight:700;min-height:58px;line-height:1.3}
 .screens small,#to-wait3 small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
 .screens button[aria-pressed=true],.final button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
-.screens button[aria-pressed=true] small,#to-wait3[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
+.screens button[aria-pressed=true] small,#to-wait3[aria-pressed=true] small,#duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
+.final.duel #to-wait3{grid-row:span 2;align-self:stretch}
 /* 최종 결과: 풀리그가 끝난 뒤에 쓰는 화면과 1위의 선택 */
 .final{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px 14px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:14px}
-.final>div{display:grid;grid-template-columns:auto 1fr;grid-gap:12px;align-items:center}
-#foe{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}#foe button{min-height:58px;font-weight:700;line-height:1.3}
-#foe small{display:block;font-weight:400;color:var(--dim)}
+.final>div:not([hidden]){display:grid;grid-template-columns:auto 1fr;grid-gap:12px;align-items:center}
+#duel,#foe{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}#duel button,#foe button{min-height:58px;font-weight:700;line-height:1.3}
+#duel small,#foe small{display:block;font-weight:400;color:var(--dim)}
 #verdict{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}#verdict.warn{color:var(--gold)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 .bar button+button{margin-left:8px}
@@ -105,6 +106,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <section id="live" aria-label="지금 방송">
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="final" role="group" aria-label="최종 결과"><button id="to-wait3">최종 결과 화면<small>순위 확정, 단판전, 플레이오프 안내</small></button>
+    <div id="duel-row" hidden><b>단판전 승리</b><div id="duel"><button></button><button></button></div></div>
     <div><b>1위의 선택</b><div id="foe"><button></button><button></button></div></div><p id="verdict" role="status"></p></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
@@ -151,7 +153,7 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const other = side => side === 'left' ? 'right' : 'left';
 let S = fullState(), loaded = false, sending = false, queued = false;
 let hintSwap = false;
-let verdict = null; // 시트에서 온 풀리그 결과를 판정한 것
+let board = null, verdict = null; // board: 시트에서 온 순위표와 세트 기록, verdict: 시트에서 온 풀리그 결과를 판정한 것
 const single = () => !!verdict && !!verdict.pair; // 풀리그가 끝나고 4·5위전이 있으면 다음 경기는 단판이다
 
 /* ---- 저장과 동기화 ---- */
@@ -214,7 +216,7 @@ async function start() {
   };
   $('app').hidden = false; sizeUp();
   listen(ROOM, d => { remote = d; if (!sending && !((d && d.t || 0) < mine)) adopt(); }, ok => { if ($('lock').hidden) link(ok); });
-  listen('', b => { const board = fullBoard(b); if (board) { verdict = judge(board); render(); } }, () => {}, '/board');
+  listen('', b => { const n = fullBoard(b); if (n) { board = n; render(); } }, () => {}, '/board');
 }
 addEventListener('hashchange', () => { if (location.hash) location.reload(); });
 
@@ -256,6 +258,7 @@ for (const box of document.querySelectorAll('.team')) {
 $('swap').onclick = () => { hintSwap = false; change(swapped()); };
 $('show').onclick = () => change({ visible: !S.visible });
 for (const s of ['wait', 'wait2', 'wait3', 'pick', 'game']) $('to-' + s).onclick = () => { if (S.screen !== s) change({ screen: s }); };
+[...$('duel').children].forEach((b, i) => b.onclick = () => { const name = duelTeams()[i]; change({ duel: S.duel === name ? '' : name, foe: '' }); }); // 다시 누르면 취소
 [...$('foe').children].forEach((b, i) => b.onclick = () => { const name = verdict.list[i + 2].name; change({ foe: S.foe === name ? '' : name }); }); // 다시 누르면 취소
 $('refresh').onclick = () => {
   if (!loaded || $('refresh').disabled) return;
@@ -290,22 +293,27 @@ function sizeUp() {
   $('scene').style.transform = `scale(${k})`; $('strip').style.height = 130 * k + 'px';
 }
 // 최종 결과 영역: 지금 무엇을 기다리는지 알려 주고, 네 팀이 정해지면 1위의 선택을 열어 준다
+// 4·5위전의 두 팀. 이긴 팀을 골라도 버튼 자리가 바뀌지 않게 이름순으로 둔다
+const duelTeams = () => verdict.pair.map(t => t.name).sort();
 function drawFinal() {
   const v = verdict, ready = !!v && (v.kind === 4 || !!v.win), foe = v ? foeOf(v, S.foe) : '', say = $('verdict');
   [...$('foe').children].forEach((b, i) => {
     b.disabled = !ready; b.textContent = ready ? v.list[i + 2].name : i + 3 + '위'; if (ready) b.append(el('small', i + 3 + '위'));
     b.setAttribute('aria-pressed', !!foe && v.list[i + 2].name === foe);
   });
+  $('duel-row').hidden = !single(); $('duel-row').parentNode.classList.toggle('duel', single());
+  if (single()) [...$('duel').children].forEach((b, i) => { const name = duelTeams()[i]; b.textContent = name; b.append(el('small', '승리')); b.setAttribute('aria-pressed', v.win === name); });
   const lack = v && v.kind === 'open' && !v.lot;
-  say.className = lack || v && v.half ? 'warn' : '';
+  say.className = lack ? 'warn' : '';
   say.textContent = !v ? '순위표 데이터를 기다리는 중입니다.'
     : lack ? '집계 중. 입력 안 된 데이터 ' + v.missing.length + '경기: ' + v.missing.slice(0, 3).map(g => g.n + '경기 ' + g.a + ' vs ' + g.b + ' ' + g.what).join(' / ') + (v.missing.length > 3 ? ' 외 ' + (v.missing.length - 3) + '경기' : '')
     : v.lot ? '평균 승리 시간까지 같아 추첨이 필요합니다.'
-    : !ready ? '4·5위 결정전(단판): ' + v.pair[0].name + ' vs ' + v.pair[1].name + '. ' + (v.half ? '시트에 ' + v.half + ' 입력이 빠졌습니다.' : '두 팀을 고르고 점수를 0:0으로 맞춘 뒤 진행하세요. 결과는 시트에 입력합니다.')
+    : !ready ? '4·5위 결정전(단판): ' + v.pair[0].name + ' vs ' + v.pair[1].name + '. 두 팀을 고르고 점수를 0:0으로 맞춘 뒤 진행하세요. 경기가 끝나면 단판전 승리를 누르세요.'
     : !foe ? '1위 ' + v.list[0].name + '의 선택을 기다리는 중입니다. 고르면 플레이오프 안내로 바뀝니다.'
     : '플레이오프 안내 중. 1경기 ' + v.list[0].name + ' vs ' + foe + ', 2경기 ' + v.list[1].name + ' vs ' + v.list.slice(2, 4).find(t => t.name !== foe).name + '. 고른 팀을 다시 누르면 취소됩니다.';
 }
 function render() {
+  verdict = board && judge(board, S.duel);
   const total = S.leftWins + S.rightWins, over = total >= (single() ? 1 : SETS);
   $('live').classList.toggle('off', !S.visible);
   $('onair').textContent = S.visible ? ({ wait: '대기화면 1', wait2: '대기화면 2', wait3: '최종 결과 화면', pick: '밴픽화면' }[S.screen] || '인게임화면') + ' 방송 중' : '방송에서 숨긴 상태';
