@@ -26,9 +26,10 @@ video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 .cap.l{color:#2487b8}.cap.r{color:#d04852}.set{color:#b9b2cc}
 </style></head><body>
 <div id="stage" class="off"><svg width="1920" height="1080"></svg><canvas class="dust" width="560" height="1080"></canvas><canvas class="dust" width="560" height="1080" style="left:1360px"></canvas><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
-<script src="../config.js"></script>
-<script src="../common.js"></script>
-<script src="../judge.js?v=1"></script>
+<!-- 파일을 못 읽으면 2초 뒤 이 화면을 다시 연다 -->
+<script src="../config.js" onerror="setTimeout(function(){location.reload()},2000)"></script>
+<script src="../common.js" onerror="setTimeout(function(){location.reload()},2000)"></script>
+<script src="../judge.js?v=1" onerror="setTimeout(function(){location.reload()},2000)"></script>
 <script>
 // 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기, ?embed = 통합 오버레이(overlay/) 안에서 값을 넘겨받아 보여주기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');

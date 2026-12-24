@@ -146,7 +146,8 @@ i{font-style:normal;font-weight:600}
   <div id="bracket"></div>
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
 </div>
-<script src="../judge.js?v=1"></script>
+<!-- 파일을 못 읽으면 2초 뒤 이 화면을 다시 연다 -->
+<script src="../judge.js?v=1" onerror="setTimeout(function(){location.reload()},2000)"></script>
 <script>
 /* ---- 화면 ---- */
 const $ = id => document.getElementById(id), stage = $('stage'), lines = {};
