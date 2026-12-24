@@ -29,15 +29,17 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .game .score{font:600 32px/44px Barlow,'Malgun Gothic',sans-serif;color:#5fd39a}
 /* 순위표: 제목 66 + 머리글 30 + 줄 228. 줄은 자리를 옮길 때 미끄러진다 */
 #table h2{margin:0;height:66px;font:600 28px/66px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
-.row{display:grid;grid-template-columns:50px 1fr 44px 40px 40px 40px 58px 98px;align-items:center;text-align:center}
+.row{display:grid;grid-template-columns:62px 1fr 56px 54px 54px 54px 80px;align-items:center;text-align:center}
 .cols{height:30px;font-size:15px;line-height:30px;color:#b9b2cc}
 #rows{position:relative;height:228px;overflow:hidden}
 #rows .row{position:absolute;left:0;top:0;width:556px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.12);font:600 22px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;transition:transform .7s cubic-bezier(.77,0,.175,1),opacity .3s}
 #rows .row b{padding-top:5px;font:700 23px/1 'NEXON Football Gothic','Malgun Gothic',sans-serif;white-space:nowrap}
 #rows .row span:nth-child(7){font-size:25px;color:#5fd39a}
-/* 진출 확률: 정해지면 숫자 대신 확정(초록)이나 탈락(회색)으로 쓴다 */
+/* 진출 확률: 보일 때만 table에 odds가 붙어 칸이 하나 늘어난다. 정해지면 숫자 대신 확정(초록)이나 탈락(회색)으로 쓴다 */
 #rows .row span.in,#rows .row span.out{padding-top:4px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-size:21px;color:#5fd39a}
 #rows .row span.out{color:#8f89a3}
+#table.odds .row{grid-template-columns:50px 1fr 44px 40px 40px 40px 58px 98px}
+#table:not(.odds) .row>:nth-child(8),#table:not(.odds) small{display:none}
 #table small{position:absolute;right:16px;top:0;font-size:14px;color:#b9b2cc}
 .pop{animation:pop .9s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -53,7 +55,8 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .all #logo{transform:translate(-458px,72px) scale(.71)}
 .all #table{left:1060px;top:72px;width:780px;height:488px}
 .all #table h2{height:64px;line-height:64px;font-size:30px}
-.all .row{grid-template-columns:72px 1fr 68px 58px 58px 58px 86px 144px}
+.all .row{grid-template-columns:90px 1fr 84px 76px 76px 76px 110px}
+.all #table.odds .row{grid-template-columns:72px 1fr 68px 58px 58px 58px 86px 144px}
 .all .cols{height:36px;line-height:36px;font-size:18px}
 .all #rows{height:384px}
 .all #rows .row{width:776px;font-size:30px}
@@ -134,8 +137,9 @@ function chances(board, winner) {
 }
 // 확정과 탈락은 정말로 정해졌을 때만 쓴다. 99.7%나 0.2%를 100%, 0%로 적지 않는다
 const oddsText = p => p > 1 - 1e-9 ? '확정' : p < 1e-9 ? '탈락' : p > .99 ? '99%+' : p < .01 ? '1% 미만' : Math.round(p * 100) + '%';
-let odds = null, oddsOf = '', champ = '';
+let odds = null, oddsOf = '', champ = '', wish = true; // wish: 컨트롤러의 '진출 확률 표기'
 function readOdds(board) {
+  if (!wish || typeof judge !== 'function') return null;
   const now = JSON.stringify([board.sets, board.days, board.rows.map(r => r.name), champ]);
   if (now !== oddsOf) { oddsOf = now; odds = chances(board, champ); }
   return odds;
@@ -224,6 +228,7 @@ function drawBoard(board) {
   const table = document.getElementById('table');
   if (!table.firstChild) table.innerHTML = '<h2>풀리그 순위표<small></small></h2><div class="row cols"><span>순위</span><span>팀</span><span>경기</span><span>승</span><span>무</span><span>패</span><span>승점</span><span>진출 확률</span></div><div id="rows"></div>';
   table.querySelector('small').textContent = odds && Object.keys(odds).some(k => odds[k] > 1e-9 && odds[k] < 1 - 1e-9) ? '세트 승률 50% 가정' : '';
+  table.classList.toggle('odds', !!odds);
   const area = document.getElementById('rows'), h = (all ? 384 : 228) / board.rows.length;
   for (const name in lines) if (!board.rows.some(r => r.name === name)) { area.removeChild(lines[name]); delete lines[name]; }
   board.rows.forEach((r, i) => {
@@ -294,7 +299,7 @@ if (new URLSearchParams(location.search).has('embed')) addEventListener('message
   const was = on, show = e.data.visible && (e.data.screen === 'wait' || e.data.screen === 'wait2');
   if (show) wide = e.data.screen === 'wait2';
   run(show);
-  champ = e.data.duel || '';
+  champ = e.data.duel || ''; wish = e.data.odds !== false;
   if (e.data.board) update(e.data.board, was && show);
 });
 else run(true);
