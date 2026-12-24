@@ -35,14 +35,25 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .screens{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:8px;margin-bottom:10px}
 .screens button,#to-wait3{font-size:18px;font-weight:700;min-height:58px;line-height:1.3}
 .screens small,#to-wait3 small{display:block;font-size:13px;font-weight:400;color:var(--dim)}
-.screens button[aria-pressed=true],.final button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
-.screens button[aria-pressed=true] small,#to-wait3[aria-pressed=true] small,#duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
+.screens button[aria-pressed=true],#to-wait3[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#17130a}
+.screens button[aria-pressed=true] small,#to-wait3[aria-pressed=true] small{color:inherit}
+#duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
 .final.duel #to-wait3{grid-row:span 2;align-self:stretch}
 /* 최종 결과: 풀리그가 끝난 뒤에 쓰는 화면과 1위의 선택 */
 .final{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px 14px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:14px}
+.final>div b small{display:block;font-size:12px;font-weight:400;color:var(--dim)}
 .final>div:not([hidden]){display:grid;grid-template-columns:84px 1fr;grid-gap:12px;align-items:center}
-#duel,#foe{display:grid;grid-template-columns:1fr 1fr;grid-gap:8px}#duel button,#foe button{min-height:58px;font-weight:700;line-height:1.3}
-#duel small,#foe small{display:block;font-weight:400;color:var(--dim)}
+/* 둘 중 하나를 고르는 묶음. 방송 화면 버튼(금색)과 헷갈리지 않게 보라색을 쓰고, 두 칸을 한 상자로 붙인다 */
+#duel,#foe{display:grid;grid-template-columns:1fr 1fr;border:2px solid #6f58b8;border-radius:10px;overflow:hidden}
+#duel button,#foe button{position:relative;min-height:56px;padding:6px 8px 6px 34px;border:0;border-radius:0;background:#1d1a2b;font-weight:700;line-height:1.3}
+#duel button+button,#foe button+button{border-left:2px solid #6f58b8}
+#duel button:hover:not(:disabled):not([aria-pressed=true]),#foe button:hover:not(:disabled):not([aria-pressed=true]){background:#2b2543}
+#duel button::before,#foe button::before{content:'';position:absolute;left:12px;top:50%;width:14px;height:14px;margin-top:-9px;border:2px solid #a893ea;border-radius:50%}
+#duel button[aria-pressed=true],#foe button[aria-pressed=true]{background:#7655d0;color:#fff}
+#duel button[aria-pressed=true]::before,#foe button[aria-pressed=true]::before{border-color:#fff;background:#fff;box-shadow:inset 0 0 0 3px #7655d0}
+#duel small,#foe small{display:block;font-weight:400;color:#b9aede}
+#duel button[aria-pressed=true] small,#foe button[aria-pressed=true] small{color:inherit}
+#duel button:focus-visible,#foe button:focus-visible{outline-offset:-4px}
 #verdict{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}#verdict.warn{color:var(--gold)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 .bar button+button{margin-left:8px}
@@ -92,7 +103,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
   .mid{grid-column:1/-1;grid-row:1}#phase{min-height:0;margin-bottom:8px}
   .wins{grid-template-columns:repeat(3,1fr)}.wins span{grid-column:1/-1}
   .teams{grid-template-columns:1fr}
-  .screens,.final{grid-template-columns:1fr 1fr}.final>*{grid-column:1/-1}.screens button{font-size:16px;padding:10px 4px}
+  .screens,.final{grid-template-columns:1fr 1fr}.final>*{grid-column:1/-1}.final.duel #to-wait3{grid-row:auto}.screens button{font-size:16px;padding:10px 4px}
   .mine div{grid-template-columns:1fr 1fr}.mine code{grid-column:1/-1}
 }
 </style></head><body><main>
@@ -106,8 +117,8 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <section id="live" aria-label="지금 방송">
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="final" role="group" aria-label="최종 결과"><button id="to-wait3">최종 결과 화면<small>순위 확정, 단판전, 플레이오프 안내</small></button>
-    <div id="duel-row" hidden><b>단판전 승리</b><div id="duel"><button></button><button></button></div></div>
-    <div><b>1위의 선택</b><div id="foe"><button></button><button></button></div></div><p id="verdict" role="status"></p></div>
+    <div id="duel-row" hidden><b>단판전 승리<small>둘 중 하나</small></b><div id="duel" role="group" aria-label="단판전 승리 팀"><button></button><button></button></div></div>
+    <div><b>1위의 선택<small>둘 중 하나</small></b><div id="foe" role="group" aria-label="1위가 고른 상대"><button></button><button></button></div></div><p id="verdict" role="status"></p></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
     <div class="team left" data-side="left"></div>
