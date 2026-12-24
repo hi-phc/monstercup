@@ -72,11 +72,16 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .duel .team{font-size:58px;padding-top:8px}
 .duel i{font-size:32px;color:#b9b2cc}
 .duel p{margin:0;height:80px;font-size:27px;line-height:62px;text-align:center;color:#5fd39a}
-/* 집계 중: 빠진 경기와 항목 */
-.lack{display:flex;flex-direction:column;align-items:center;justify-content:center;border-color:#cbb8ff;text-align:center}
-.lack small{font-size:20px;line-height:28px;color:#b9b2cc}.lack .team{font-size:38px;line-height:62px}.lack .team i{margin:0 14px;font:600 22px/1 Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
-.lack span{font-size:26px;line-height:36px;color:#cbb8ff}
-#story .half{height:143px}.half .team{font-size:29px;line-height:44px}.half span{font-size:22px;line-height:30px}.more{font-size:30px;color:#cbb8ff}
+/* 집계 중: 빠진 데이터는 결과 칸과 헷갈리지 않게 노란 경고 상자 하나에 모은다 */
+.warn{border:3px solid #ffb52e}
+.warn h2{height:60px;line-height:60px;background:#ffb52e;color:#1d1404;font-size:30px;display:flex;justify-content:center;align-items:center}
+.warn h2 svg{width:36px;height:34px;margin-right:14px}
+.warn>div{display:grid;height:234px;grid-gap:0}
+.lack{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 0 0 1px rgba(255,181,46,.28)}
+.lack small{font-size:20px;line-height:28px;color:#b9b2cc}.lack .team{font-size:40px;line-height:62px}.lack .team i{margin:0 14px;font:600 22px/1 Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
+.lack span{font-size:28px;line-height:38px;color:#ffc65c}
+.half .team{font-size:28px;line-height:38px}.half small{font-size:18px;line-height:24px}.half span{font-size:22px;line-height:28px}.more{font-size:30px;color:#ffc65c}
+.checking #say b,.checking #ties .ago{color:#ffc65c}
 .ago{font-style:normal}#ties .ago{display:block;font-size:40px;line-height:48px;text-align:center;color:#cbb8ff}
 .duel .wait{color:#cbb8ff;font-size:25px}
 i{font-style:normal;font-weight:600}
@@ -191,17 +196,23 @@ function drawStory(v) {
     });
   };
   box.textContent = '';
+  stage.classList.toggle('checking', v.kind === 'open' && !v.lot);
   if (v.kind === 'open') {
     if (v.lot) { say('추첨 대기', '평균 승리 시간까지 같아 추첨으로 정합니다'); return; }
     say('집계 중', v.total + '경기 중 ' + (v.total - v.missing.length) + '경기 집계 완료');
     const some = v.missing.length > 6 ? v.missing.slice(0, 5) : v.missing, many = some.length > 3;
-    box.style.gridTemplateColumns = 'repeat(' + (many ? 3 : some.length || 1) + ',1fr)';
+    box.style.gridTemplateColumns = '1fr';
+    const p = panel('warn'), h = make('h2', '', undefined, p), grid = make('div', '', undefined, p);
+    h.innerHTML = '<svg viewBox="0 0 36 34"><path d="M18 1.5 35 32H1z" fill="#1d1404"/><path d="M16 11h4l-.6 11h-2.8zM16 24.5h4v4h-4z" fill="#ffb52e"/></svg><span></span>';
+    h.lastChild.textContent = '입력 안 된 데이터 · ' + v.missing.length + '경기';
+    grid.style.gridTemplateColumns = 'repeat(' + (many ? 3 : some.length || 1) + ',1fr)';
     some.forEach(g => {
-      const p = panel('lack' + (many ? ' half' : '')), d = make('div', '', g.a, p);
-      p.insertBefore(make('small', '', g.day + ' MATCH ' + g.n), d); d.className = 'team'; make('i', '', 'vs', d); d.appendChild(document.createTextNode(g.b));
-      make('span', '', g.what + ' 없음', p);
+      const c = make('div', 'lack' + (many ? ' half' : ''), undefined, grid);
+      make('small', '', g.day + ' MATCH ' + g.n, c);
+      const d = make('div', 'team', g.a, c); make('i', '', 'vs', d); d.appendChild(document.createTextNode(g.b));
+      make('span', '', g.what + ' 없음', c);
     });
-    if (v.missing.length > 6) make('div', '', '외 ' + (v.missing.length - 5) + '경기', panel('lack half more'));
+    if (v.missing.length > 6) make('div', 'lack more', '외 ' + (v.missing.length - 5) + '경기', grid);
     return;
   }
   if (!v.pair || v.win) {
