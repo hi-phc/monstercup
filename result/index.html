@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 풀리그 결과</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Barlow:600&display=swap">
+<style>
+/* OBS 25(Chromium 75)에서도 보여야 하므로 최신 문법은 쓰지 않는다. 움직임은 transform과 opacity만 써서 가볍게 한다 */
+@font-face{font-family:Paperlogy;font-weight:600;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2) format('woff2')}
+@font-face{font-family:'NEXON Football Gothic';font-weight:700;src:url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@2.1/NEXONFootballGothicBA1.woff) format('woff')}
+html,body{margin:0;background:#07070b;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:url(../wait/bg.jpg);color:#fff;font:600 27px/42px Paperlogy,'Malgun Gothic',sans-serif}
+/* 배경은 아래 스크립트가 작게 그린 것을 늘려서 쓴다. 그릴 수 없는 컴퓨터에서는 bg.jpg가 그대로 보인다 */
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.glow{position:absolute}
+.glow{width:900px;height:1000px;top:60px}
+#g1{left:-150px;background:radial-gradient(closest-side,rgba(46,190,92,.30),rgba(46,190,92,0))}
+#g2{left:210px;background:radial-gradient(closest-side,rgba(128,62,205,.34),rgba(128,62,205,0))}
+#floor{position:absolute;left:140px;top:850px;width:640px;height:110px;background:radial-gradient(closest-side,rgba(0,0,0,.85),rgba(0,0,0,0))}
+video{position:absolute;left:176px;top:140px;width:562px;height:780px}
+/* 동상, 로고, 순위표의 자리는 대기화면 2와 거의 같다. 아래 칸에는 판정에 맞는 결과가 나온다 */
+#hero{transform-origin:0 0;transform:translate(-50px,-43px) scale(.68)}
+#logo{position:absolute;left:452px;top:84px;width:500px}
+#say{position:absolute;left:432px;top:318px;width:540px;text-align:center}
+#say b{display:block;font-weight:600;font-size:52px;line-height:66px;color:#5fd39a;white-space:nowrap}
+#say span{display:block;margin-top:6px;font-size:25px;line-height:36px;color:#d9d3e8;word-break:keep-all}
+#say,#story{transition:opacity .3s}
+.fade #say,.fade #story{opacity:0}
+.panel{border:2px solid #54458a;background:rgba(10,9,15,.82);box-sizing:border-box}
+.panel h2{margin:0;height:58px;font:600 26px/58px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
+.team{font-family:'NEXON Football Gothic','Malgun Gothic',sans-serif;font-weight:700;white-space:nowrap}
+/* 순위표 */
+#table{position:absolute;left:1000px;top:72px;width:840px;height:488px}
+.row{display:grid;grid-template-columns:72px 1fr 118px 72px 112px 74px 130px;align-items:center;text-align:center}
+.cols{height:36px;font-size:18px;line-height:36px;color:#b9b2cc}
+#rows{position:relative;height:390px;overflow:hidden}
+#rows .row{position:absolute;left:0;top:0;width:836px;height:65px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.12);font:600 27px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;transition:transform .7s cubic-bezier(.77,0,.175,1)}
+#rows .row.cut{border-top:2px solid rgba(95,211,154,.7)}
+#rows .team{font-size:31px;padding-top:5px}
+#rows .point{font-size:32px;color:#5fd39a}
+#rows .by{color:#cbb8ff}
+#rows .out .team,#rows .out span{color:#8f89a3}
+.tag{display:inline-block;min-width:96px;height:34px;box-sizing:border-box;padding:0 8px;font:600 19px/34px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;white-space:nowrap}
+#rows .tag{width:106px;justify-self:center}
+.tag.in{background:rgba(95,211,154,.2);color:#5fd39a}
+.tag.tie{background:#cbb8ff;color:#1b1430}
+.tag.no{background:rgba(255,255,255,.07);color:#a8a1ba}
+/* 아래 칸 */
+#story{position:absolute;left:80px;top:612px;width:1760px;height:300px;display:grid;grid-gap:14px}
+#story .panel{height:300px}
+.list{height:238px;display:flex;flex-direction:column}
+.list div{flex:1;display:grid;align-items:center;text-align:center;border-top:1px solid rgba(255,255,255,.12)}
+.sure div{grid-template-columns:96px 1fr}
+.sure i{font-size:28px;color:#5fd39a}.sure .team{font-size:36px;padding-top:4px;text-align:left}
+.time div{grid-template-columns:1fr 120px 170px}
+.time .team{font-size:32px;padding-top:4px}.time span{font:600 32px/1 Barlow,'Malgun Gothic',sans-serif;color:#cbb8ff}
+.time .tag{min-width:134px;justify-self:center}
+.duel{border-color:#cbb8ff}.duel h2{background:rgba(203,184,255,.22)}.duel h2 b{color:#cbb8ff;font-weight:600;margin-right:12px}
+.duel div{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;height:158px;text-align:center}
+.duel .team{font-size:58px;padding-top:8px}
+.duel i{font-size:32px;color:#b9b2cc}
+.duel p{margin:0;height:80px;font-size:27px;line-height:62px;text-align:center;color:#5fd39a}
+.card{border-color:#5fd39a;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(rgba(95,211,154,.16),rgba(95,211,154,0) 70%),rgba(10,9,15,.82)}
+.card i{font-size:36px;line-height:44px;color:#5fd39a}.card .team{font-size:58px;line-height:88px}
+.card span{font-size:24px;line-height:34px;color:#b9b2cc}
+.game div{display:grid;grid-template-columns:1fr 100px 1fr;align-items:center;height:238px;text-align:center}
+.game .team{font-size:38px;padding-top:4px}.game i{font:600 30px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}.game .score{font-size:46px;color:#5fd39a}
+i{font-style:normal;font-weight:600}
+#support{position:absolute;left:460px;top:1000px;width:1000px;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+#support i,#support b{display:flex;align-items:center;font-weight:600}
+#support i:first-child{justify-content:flex-end}
+#support b{margin:0 64px}#support b img{height:37px;margin-right:13px}
+</style></head><body>
+<div id="stage">
+  <canvas width="480" height="270"></canvas>
+  <div id="hero"><div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="floor"></div>
+  <video src="../wait/statue.webm" poster="../wait/statue.webp" loop muted playsinline preload="auto"></video></div>
+  <img id="logo" src="../wait/logo.webp" alt="괴물컵">
+  <div id="say"><b></b><span></span></div>
+  <div class="panel" id="table"><h2>풀리그 순위표</h2><div class="row cols"><span>순위</span><span>팀</span><span>승-무-패</span><span>득실</span><span>평균 승리</span><span>승점</span><span></span></div><div id="rows"></div></div>
+  <div id="story"></div>
+  <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
+</div>
+<script>
+/* ---- 판정 ----
+   순위: 승점 > 세트 득실 > 승자승(동률 팀끼리의 경기에서 얻은 승점) > 평균 승리 시간(짧은 팀) > 추첨. 승자승까지 같은 묶음이 4위와 5위에 걸치면 두 팀이 단판으로 가린다
+   받는 값: rows의 avg(이긴 세트의 평균 시간, 초), again({ a, b, win } = 4·5위전 두 팀과 이긴 팀). 시트의 순위는 4·5위전 결과를 반영하지 못할 수 있어 쓰지 않는다
+   kind: open = 아직 단정할 수 없음, 1 = 두 팀이 4·5위전, 2 = 3팀 동률에서 3위가 먼저 진출, 3 = 3팀 동률에서 6위가 먼저 탈락, 4 = 4·5위전 없음, 0 = 그 밖의 4·5위전(4팀 이상 동률) */
+function judge(b) {
+  const games = (b.days || []).reduce((all, d) => all.concat(d.games), []), T = {};
+  b.rows.forEach(r => T[r.name] = { name: r.name, w: 0, d: 0, l: 0, p: 0, gap: 0, h: 0, sets: 0, avg: r.avg });
+  const known = games.filter(g => T[g.a] && T[g.b]), done = known.filter(g => g.x + g.y === 2), total = b.rows.length * (b.rows.length - 1) / 2;
+  known.forEach(g => { T[g.a].sets += g.x; T[g.b].sets += g.y; });
+  done.forEach(g => {
+    const A = T[g.a], B = T[g.b];
+    A.gap += g.x - g.y; B.gap += g.y - g.x;
+    if (g.x === g.y) { A.d++; B.d++; A.p++; B.p++; } else { const [W, L] = g.x > g.y ? [A, B] : [B, A]; W.w++; W.p += 3; L.l++; }
+  });
+  const near = (a, b) => a.p === b.p && a.gap === b.gap, same = (a, b) => near(a, b) && a.h === b.h;
+  done.forEach(g => { const A = T[g.a], B = T[g.b]; if (near(A, B)) { if (g.x === g.y) { A.h++; B.h++; } else (g.x > g.y ? A : B).h += 3; } });
+  const list = b.rows.map(r => T[r.name]), at = t => t.avg === undefined ? 1e9 : t.avg; // 이긴 세트가 없으면 맨 뒤
+  list.sort((a, b) => b.p - a.p || b.gap - a.gap || b.h - a.h || at(a) - at(b));
+  const v = { kind: 'open', list, done: done.length, total, why: '', group: null, pair: null, win: '', byTime: [] };
+  if (done.length !== total) { v.why = 'games'; return v; }
+  for (let i = 0; i < list.length;) {
+    let j = i + 1; while (j < list.length && same(list[i], list[j])) j++;
+    const again = i < 4 && j > 4;
+    for (let k = i; k < j - 1; k++) {
+      if (again && k === 3) continue; // 4위와 5위 사이는 시간이 아니라 단판으로 가린다
+      const [a, c] = [list[k], list[k + 1]];
+      // 묶음에 시간을 모르는 팀이 하나라도 있으면 순서를 정할 수 없다
+      if (list.slice(i, j).some(t => t.sets && t.avg === undefined)) v.why = 'time'; else if (at(a) === at(c)) v.why = v.why || 'lot';
+      [a, c].forEach(t => { if (!v.byTime.includes(t)) v.byTime.push(t); });
+    }
+    if (again) { v.group = list.slice(i, j); v.pair = [list[3], list[4]]; if (j - i > 2) v.group.forEach(t => { if (!v.byTime.includes(t)) v.byTime.push(t); }); v.kind = j - i === 2 ? 1 : i === 2 && j === 5 ? 2 : i === 3 && j === 6 ? 3 : 0; }
+    i = j;
+  }
+  if (v.why) { v.kind = 'open'; v.group = v.pair = null; return v; }
+  if (!v.pair) { v.kind = 4; return v; }
+  const r = b.again, names = v.pair.map(t => t.name);
+  if (r && r.win && names.includes(r.a) && names.includes(r.b) && r.a !== r.b && names.includes(r.win)) {
+    v.win = r.win;
+    if (list[4].name === r.win) { const t = list[3]; list[3] = list[4]; list[4] = t; }
+  }
+  return v;
+}
+/* ---- 화면 ---- */
+const $ = id => document.getElementById(id), stage = $('stage'), lines = {};
+const make = (tag, cls, text, box) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (box) box.appendChild(e); return e; };
+let verdict = null, today = null, drawn = '', swapping = 0;
+// 서로 다른 시간이 초까지 같아 보이면 소수 첫째 자리까지 보여준다
+function clock(s, fine) { const t = fine ? Math.round(s * 10) / 10 : Math.round(s), m = Math.floor(t / 60), r = t - m * 60; return m + ':' + (r < 10 ? '0' : '') + (fine ? r.toFixed(1) : r); }
+const isFine = v => { const seen = {}; return v.list.some(t => { if (t.avg === undefined) return false; const k = clock(t.avg), was = seen[k]; seen[k] = t.avg; return was !== undefined && was !== t.avg; }); };
+const sign = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const playing = (v, t) => !!v.pair && !v.win && v.pair.includes(t);
+function drawTable(v) {
+  const fine = isFine(v);
+  for (const name in lines) if (!v.list.some(t => t.name === name)) { $('rows').removeChild(lines[name]); delete lines[name]; }
+  v.list.forEach((t, i) => {
+    let line = lines[t.name];
+    if (!line) {
+      line = lines[t.name] = make('div', '', undefined, $('rows'));
+      line.innerHTML = '<span></span><b class="team"></b><span></span><span></span><span></span><span class="point"></span><i></i>';
+    }
+    const open = v.kind === 'open', duel = playing(v, t), out = !open && !duel && i > 3, c = line.children;
+    line.className = 'row' + (out ? ' out' : '') + (i === 4 && !open && !duel ? ' cut' : '');
+    line.style.transform = 'translateY(' + i * 65 + 'px)';
+    [duel ? '4·5' : i + 1, t.name, t.w + '-' + t.d + '-' + t.l, sign(t.gap), t.avg === undefined ? '-' : clock(t.avg, fine), t.p].forEach((x, n) => { c[n].textContent = x; });
+    c[4].className = !open && v.byTime.includes(t) && !(v.win && v.pair.includes(t)) ? 'by' : ''; // 시간으로 순위가 갈린 팀은 시간을 눈에 띄게. 4·5위전으로 갈린 두 팀은 뺀다
+    c[6].className = 'tag ' + (duel ? 'tie' : out ? 'no' : 'in'); c[6].textContent = duel ? '4·5위전' : out ? '탈락' : '4강 진출'; c[6].style.visibility = open ? 'hidden' : '';
+  });
+}
+function drawStory(v) {
+  const box = $('story'), panel = (cls, title) => { const p = make('div', 'panel ' + cls, undefined, box); if (title) make('h2', '', title, p); return p; };
+  const say = (a, b) => { $('say').children[0].textContent = a; $('say').children[1].textContent = b; };
+  box.textContent = '';
+  if (v.kind === 'open') {
+    say(v.why === 'games' ? '풀리그 진행 중' : '풀리그 종료', v.why === 'games' ? v.total + '경기 중 ' + v.done + '경기 종료' : v.why === 'lot' ? '평균 승리 시간까지 같아 추첨으로 정합니다' : '평균 승리 시간을 확인하고 있습니다');
+    const games = today ? today.games : [];
+    box.style.gridTemplateColumns = 'repeat(' + (games.length || 1) + ',1fr)';
+    games.forEach(g => {
+      const d = make('div', '', undefined, panel('game', today.name + ' MATCH ' + g.n)), any = g.x + g.y;
+      make('b', 'team', g.a, d); make('i', any ? 'score' : '', any ? g.x + ' : ' + g.y : 'VS', d); make('b', 'team', g.b, d);
+    });
+    return;
+  }
+  if (!v.pair || v.win) {
+    const timed = v.byTime.map(t => v.list.indexOf(t) + 1).sort((a, b) => a - b);
+    say('4강 진출 확정', v.win ? v.win + ', 4·5위 결정전 승리' : timed.length ? timed.join('·') + '위는 평균 승리 시간으로 결정' : '풀리그 최종 순위');
+    box.style.gridTemplateColumns = 'repeat(4,1fr)';
+    v.list.slice(0, 4).forEach((t, i) => { const p = panel('card'); make('i', '', i + 1 + '위', p); make('b', 'team', t.name, p); make('span', '', v.win === t.name ? '4·5위 결정전 승리' : '승점 ' + t.p, p); });
+    return;
+  }
+  const many = v.group.length > 2, tied = v.group.map(t => t.name), sure = v.list.slice(0, 3).filter(t => !many || !tied.includes(t.name));
+  const ups = v.group.filter(t => v.list.indexOf(t) < 3), downs = v.group.filter(t => v.list.indexOf(t) > 4);
+  say('4·5위 결정전', !many ? '승점, 득실, 승자승까지 같은 두 팀의 단판 승부' : v.group.length + '팀 동률, 평균 승리 시간이 가장 ' + (ups.length ? '짧은 팀은 ' + ups.map(t => v.list.indexOf(t) + 1).join('·') + '위 진출' : '긴 팀은 6위 탈락'));
+  box.style.gridTemplateColumns = (sure.length ? many ? '390px ' : '560px ' : '') + (many ? '620px ' : '') + '1fr';
+  if (sure.length) {
+    const p = make('div', 'list sure', undefined, panel('', (sure.length > 1 ? '1~' + sure.length : '1') + '위 확정'));
+    sure.forEach((t, i) => { const d = make('div', '', undefined, p); make('i', '', i + 1 + '위', d); make('b', 'team', t.name, d); });
+  }
+  if (many) {
+    const p = make('div', 'list time', undefined, panel('', v.group.length + '팀 동률 · 평균 승리 시간')), fine = isFine(v);
+    v.group.forEach(t => {
+      const d = make('div', '', undefined, p), up = ups.includes(t), down = downs.includes(t);
+      make('b', 'team', t.name, d); make('span', '', t.avg === undefined ? '-' : clock(t.avg, fine), d);
+      make('i', 'tag ' + (up ? 'in' : down ? 'no' : 'tie'), up ? v.list.indexOf(t) + 1 + '위 진출' : down ? '6위 탈락' : '4·5위전', d);
+    });
+  }
+  const p = panel('duel'), h = make('h2', '', undefined, p), d = make('div', '', undefined, p);
+  make('b', '', '4·5위 결정전', h); make('span', '', '단판', h);
+  make('b', 'team', v.pair[0].name, d); make('i', '', 'VS', d); make('b', 'team', v.pair[1].name, d);
+  make('p', '', '이긴 팀이 4위로 4강 진출', p);
+}
+function paint() { swapping = 0; drawTable(verdict); drawStory(verdict); stage.classList.remove('fade'); }
+// smooth: 방송에 나가는 중에 결과가 바뀌면 부드럽게 넘긴다
+function update(board, smooth) {
+  const v = judge(board), key = JSON.stringify([v, board.day]);
+  if (key === drawn) return;
+  const first = !drawn;
+  drawn = key; verdict = v; today = board.day;
+  if (swapping) return;
+  if (smooth && !first) { stage.classList.add('fade'); swapping = setTimeout(paint, 320); } else paint();
+}
+// 통합 오버레이(overlay/) 안에서는 이 화면이 방송에 나갈 때만 움직인다. 배경은 대기화면(wait/)과 같다
+const video = document.querySelector('video');
+// 초록·보라 연기: 잡음을 잡음으로 두 번 비틀어 천천히 흐르게 한다. 바뀌는 속도는 SPEED로 조절한다
+const SPEED = 1, FPS = 30;
+const drawSmoke = (() => {
+  const canvas = document.querySelector('canvas'), gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) { canvas.style.display = 'none'; return () => {}; }
+  // 그래픽 드라이버가 멈추면 그림을 숨겨 bg.jpg가 보이게 한다
+  canvas.addEventListener('webglcontextlost', () => { canvas.style.display = 'none'; });
+  const shader = (type, code) => { const o = gl.createShader(type); gl.shaderSource(o, code); gl.compileShader(o); return o; };
+  const p = gl.createProgram();
+  gl.attachShader(p, shader(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p, shader(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 u;uniform float t;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return s;}
+float smoke(vec2 p,float t){vec2 q=vec2(fbm(p+vec2(0.,t)),fbm(p+vec2(5.2,1.3-t)));vec2 r=vec2(fbm(p+2.6*q+vec2(1.7,9.2)+t*.7),fbm(p+2.6*q+vec2(8.3,2.8)-t*.6));return pow(clamp((fbm(p+2.8*r)-.36)*2.9,0.,1.),1.6);}
+float g(vec2 c,vec2 r){vec2 d=(u-c)/r;return exp(-dot(d,d));}
+void main(){vec2 p=u*vec2(3.2,1.8);
+float green=g(vec2(.28,0.),vec2(.26,.42))+g(vec2(.74,1.02),vec2(.32,.42))+g(vec2(1.,.08),vec2(.14,.34));
+float purple=g(vec2(.64,0.),vec2(.24,.40))+g(vec2(0.,.80),vec2(.22,.48))+g(vec2(1.,.62),vec2(.14,.32));
+vec3 c=vec3(.024,.024,.04)+vec3(.13,.75,.35)*green*(.08+.85*smoke(p,t))+vec3(.52,.23,.84)*purple*(.10+.95*smoke(p+7.,t*.9));
+c+=(h(gl_FragCoord.xy+fract(t))-.5)/160.;gl_FragColor=vec4(c,1.);}`));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { canvas.style.display = 'none'; return () => {}; }
+  gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(p, 'a');
+  gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const at = gl.getUniformLocation(p, 't');
+  return seconds => { gl.uniform1f(at, seconds * .022 * SPEED); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+})();
+let on = false, before = 0, time = 20;
+requestAnimationFrame(function tick(now) {
+  requestAnimationFrame(tick);
+  if (!on || now - before < 1000 / FPS - 4) return;
+  time += Math.min(.1, (now - before) / 1000); before = now; // 숨겼다 켜도 이어서 흐른다
+  drawSmoke(time);
+});
+drawSmoke(time);
+function run(show) {
+  on = show;
+  if (show) { const p = video.play(); if (p) p.catch(() => {}); } else video.pause();
+}
+if (new URLSearchParams(location.search).has('embed')) addEventListener('message', e => {
+  if (e.source !== parent || e.origin !== location.origin) return;
+  const was = on, show = e.data.visible && e.data.screen === 'result';
+  run(show);
+  if (e.data.board) update(e.data.board, was && show);
+});
+else run(true);
+</script></body></html>

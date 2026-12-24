@@ -11,7 +11,7 @@ const TEAMS = [
 const DEFAULT_PLATE = { shift: 0, y: 0, width: 245, height: 62, size: 30 };
 const INNER_EDGE = 482;
 const SETS = 2; // BO2
-const SCREENS = ['pick', 'wait', 'wait2']; // 'game'은 기본값이라 저장하지 않는다
+const SCREENS = ['pick', 'wait', 'wait2', 'result']; // 'game'은 기본값이라 저장하지 않는다
 const DEFAULT_STATE = {
   left: '갱생불가',
   right: '하면하지',
@@ -20,7 +20,7 @@ const DEFAULT_STATE = {
   visible: true,
   captain: true, // 팀명 아래에 팀장 이름 표시
   names: true, // 경기 화면 양옆 선수 닉네임 표시
-  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기 1(오늘 대진), 'wait2' = 대기 2(1~5일차)
+  screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기 1(오늘 대진), 'wait2' = 대기 2(1~5일차), 'result' = 풀리그 결과
   reload: 0, // 컨트롤러에서 '오버레이 새로고침'을 누른 시각
   plate: DEFAULT_PLATE,
 };
@@ -47,7 +47,10 @@ function fullBoard(b) {
   const fullDay = d => d && text(d.name) && text(d.date) && Array.isArray(d.games) && d.games.length && d.games.length <= 4
     && d.games.every(g => g && count(g.n) && text(g.a) && text(g.b) && wins(g.x) && wins(g.y)) ? { name: d.name, date: d.date, games: d.games } : null;
   const days = Array.isArray(b.days) && b.days.length && b.days.length <= 7 && b.days.every(fullDay) ? b.days.map(fullDay) : null;
-  return { t: b.t, day: fullDay(b.day), days, rows: rows.map(r => ({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p })) };
+  // 결과 페이지용. 없어도 되고, 이상하면 그 값만 버린다. avg = 이긴 세트의 평균 시간(초), again = 4·5위전 두 팀과 이긴 팀(끝나기 전에는 win이 없다)
+  const time = v => typeof v === 'number' && v > 0 && v < 36000 ? { avg: v } : {}, g = b.again;
+  const again = g && names.has(g.a) && names.has(g.b) && g.a !== g.b ? { a: g.a, b: g.b, win: g.win === g.a || g.win === g.b ? g.win : '' } : null;
+  return { t: b.t, day: fullDay(b.day), days, again, rows: rows.map(r => Object.assign({ rank: r.rank, name: r.name, w: r.w, d: r.d, l: r.l, p: r.p }, time(r.avg))) };
 }
 const DB = typeof FIREBASE_URL === 'string' ? FIREBASE_URL.replace(/\/+$/, '') : '';
 // 서버의 변경을 실시간으로 받는다. 끊기면 알아서 다시 연결한다. path를 주면 방 대신 그 위치를 받는다
