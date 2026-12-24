@@ -23,6 +23,7 @@ const DEFAULT_STATE = {
   screen: 'game', // 방송에 띄울 화면. 'game' = 인게임, 'pick' = 밴픽, 'wait' = 대기 1(오늘 대진), 'wait2' = 대기 2(1~5일차), 'wait3' = 대기 3(풀리그 결과)
   reload: 0, // 컨트롤러에서 '오버레이 새로고침'을 누른 시각
   duel: '', // 4·5위 결정전(단판)에서 이긴 팀
+  duelSet: '', // 컨트롤러가 팀 선택을 자동으로 맞춘 4·5위 결정전('팀|팀'). 같은 경기에서 두 번 맞추지 않으려고 남긴다
   foe: '', // 대기화면 3에서 1위가 고른 플레이오프 1경기 상대 팀
   plate: DEFAULT_PLATE,
 };
@@ -37,7 +38,7 @@ function fullState(s) {
   // 기본 높이가 61이던 때(한국 시각 2026-12-23 새벽 1시 전)에 저장된 61은 새 기본값으로 읽는다. 그 뒤에 직접 고른 61은 그대로 둔다
   if (plate.height === 61 && s.t < Date.UTC(2026, 11, 22, 16)) plate.height = DEFAULT_PLATE.height;
   return { left: text(s.left, DEFAULT_STATE.left), right: text(s.right, DEFAULT_STATE.right), leftWins: wins(s.leftWins), rightWins: wins(s.rightWins),
-    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', reload: num(s.reload, 0), duel: text(s.duel, ''), foe: text(s.foe, ''), plate };
+    visible: s.visible !== false, captain: s.captain !== false, names: s.names !== false, screen: SCREENS.includes(s.screen) ? s.screen : 'game', reload: num(s.reload, 0), duel: text(s.duel, ''), duelSet: typeof s.duelSet === 'string' ? s.duelSet.slice(0, 41) : '', foe: text(s.foe, ''), plate };
 }
 // 순위표. 시트를 읽는 프로그램이 board에 { t, rows: [{ rank, name, w, d, l, p }], day: { name, date, games: [{ n, a, b, x, y }] }, days: [day, ...] }로 올린다. day는 오늘 대진과 점수, days는 모든 일차다. 한 줄이라도 이상하면 null을 돌려주고 이전 표를 그대로 쓴다
 function fullBoard(b) {
@@ -193,6 +194,7 @@ const writeState = (room, secret, state, t) => {
   if (!SCREENS.includes(body.screen)) delete body.screen;
   if (!body.reload) delete body.reload;
   if (!body.duel) delete body.duel;
+  if (!body.duelSet) delete body.duelSet;
   if (!body.foe) delete body.foe;
   return patchDb({ [at(room, 'state')]: body, [at(room, 'w/' + secret + '/t')]: t });
 };

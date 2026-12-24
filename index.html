@@ -306,7 +306,22 @@ function sizeUp() {
 // 최종 결과 영역: 지금 무엇을 기다리는지 알려 주고, 네 팀이 정해지면 1위의 선택을 열어 준다
 // 4·5위전의 두 팀. 이긴 팀을 골라도 버튼 자리가 바뀌지 않게 이름순으로 둔다
 const duelTeams = () => verdict.pair.map(t => t.name).sort();
+// 풀리그 집계가 끝나 4·5위전이 정해지면 팀 선택을 그 두 팀과 0:0으로 한 번만 맞춘다. 좌우는 스트리머가 좌우 교체로 바꾼다
+// 마지막 경기의 인게임화면이 나가는 중이면 나간 뒤에 맞춘다. 화면 전환 효과가 끝나도록 잠깐 기다린다
+let duelTimer = 0;
+const duelDue = () => loaded && single() && !verdict.win && S.duelSet !== duelTeams().join('|') && S.screen !== 'game';
+function prepareDuel() {
+  if (!duelDue()) { clearTimeout(duelTimer); duelTimer = 0; return; }
+  if (!duelTimer) duelTimer = setTimeout(() => {
+    duelTimer = 0;
+    if (!duelDue()) return;
+    const [a, b] = verdict.pair.map(t => t.name), keep = S.left === b && S.right === a; // 이미 두 팀이면 좌우는 그대로 둔다
+    hintSwap = false;
+    change({ left: keep ? b : a, right: keep ? a : b, leftWins: 0, rightWins: 0, duelSet: duelTeams().join('|') });
+  }, 2500);
+}
 function drawFinal() {
+  prepareDuel();
   const v = verdict, ready = !!v && (v.kind === 4 || !!v.win), foe = v ? foeOf(v, S.foe) : '', say = $('verdict');
   [...$('foe').children].forEach((b, i) => {
     b.disabled = !ready; b.textContent = ready ? v.list[i + 2].name : i + 3 + '위'; if (ready) b.append(el('small', i + 3 + '위'));
@@ -319,7 +334,7 @@ function drawFinal() {
   say.textContent = !v ? '순위표 데이터를 기다리는 중입니다.'
     : lack ? '집계 중. 입력 안 된 데이터 ' + v.missing.length + '경기: ' + v.missing.slice(0, 3).map(g => g.n + '경기 ' + g.a + ' vs ' + g.b + ' ' + g.what).join(' / ') + (v.missing.length > 3 ? ' 외 ' + (v.missing.length - 3) + '경기' : '')
     : v.lot ? '평균 승리 시간까지 같아 추첨이 필요합니다.'
-    : !ready ? '4·5위 결정전(단판): ' + v.pair[0].name + ' vs ' + v.pair[1].name + '. 두 팀을 고르고 점수를 0:0으로 맞춘 뒤 진행하세요. 경기가 끝나면 단판전 승리를 누르세요.'
+    : !ready ? '4·5위 결정전(단판): ' + v.pair[0].name + ' vs ' + v.pair[1].name + (S.duelSet === duelTeams().join('|') ? '. 팀 선택을 두 팀과 0:0으로 맞춰 두었습니다. 진영은 좌우 교체로 바꾸고, 경기가 끝나면 단판전 승리를 누르세요.' : S.screen === 'game' ? '. 인게임화면에서 나가면 팀 선택이 두 팀으로 맞춰집니다.' : '. 팀 선택을 두 팀으로 맞추는 중입니다.')
     : !foe ? '1위 ' + v.list[0].name + '의 선택을 기다리는 중입니다. 고르면 플레이오프 안내로 바뀝니다.'
     : '플레이오프 안내 중. 1경기 ' + v.list[0].name + ' vs ' + foe + ', 2경기 ' + v.list[1].name + ' vs ' + v.list.slice(2, 4).find(t => t.name !== foe).name + '. 고른 팀을 다시 누르면 취소됩니다.';
 }
