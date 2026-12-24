@@ -71,7 +71,6 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}
 details p,details li{color:var(--dim)}details b{color:var(--text)}
 .settings{margin-top:32px}
 .opt{display:flex;align-items:center;min-height:44px;cursor:pointer}
-#odds-row{display:inline-flex;margin:-6px 0 6px;font-weight:700}#odds-row small{margin-left:10px;font-size:13px;font-weight:400;color:var(--dim)}
 .opt input{width:19px;height:19px;margin:0 10px 0 0;accent-color:var(--gold)}
 #strip{position:relative;overflow:hidden;border-radius:4px;background:#2c3a48;margin:8px 0}
 #scene{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
@@ -98,7 +97,6 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
   <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button><button id="refresh">오버레이 새로고침</button></div></div>
 <section id="live" aria-label="지금 방송">
-  <label class="opt" id="odds-row"><input type="checkbox" id="odds">진출 확률 표기<small>대기화면 1, 2의 순위표</small></label>
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="bar"><span id="onair"></span><div><button id="names"></button><button id="show"></button></div></div>
   <div class="board">
@@ -137,7 +135,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 </main>
 <script src="config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다. 새 화면에 저장된 옛 common.js가 섞이면 저장이 거부될 수 있다 -->
-<script src="common.js?v=8"></script>
+<script src="common.js?v=6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -253,7 +251,6 @@ $('refresh').onclick = () => {
   setTimeout(() => { $('refresh').disabled = false; $('refresh').textContent = '오버레이 새로고침'; }, 5000);
 };
 $('names').onclick = () => change({ names: !S.names });
-$('odds').onchange = () => change({ odds: $('odds').checked });
 $('captain').onchange = () => change({ captain: $('captain').checked });
 $('reset').onclick = () => change({ plate: { ...DEFAULT_PLATE } });
 
@@ -297,7 +294,7 @@ function render() {
     u.teams.forEach((b, i) => b.setAttribute('aria-pressed', S[side] === TEAMS[i].name));
   }
 
-  $('captain').checked = S.captain; $('odds').checked = S.odds;
+  $('captain').checked = S.captain;
   for (const [k] of FIT) { $('fit-' + k).value = S.plate[k]; if (document.activeElement !== $('num-' + k)) $('num-' + k).value = S.plate[k]; }
   sizeUp(); document.querySelectorAll('iframe').forEach(push);
 }
