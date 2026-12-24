@@ -138,14 +138,14 @@ function drawNames(teams) {
     });
   });
 }
-// 밴픽 화면(../pick/), 대기 화면(../wait/), 풀리그 결과(../result/)는 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 대기 1과 2는 같은 화면이 배치만 바꾼다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
+// 밴픽 화면(../pick/), 대기 화면(../wait/), 대기 3(../wait3/, 풀리그 결과)은 겹쳐 두고 컨트롤러가 고른 화면만 보여준다. 대기 1과 2는 같은 화면이 배치만 바꾼다. 미리 불러와 두어 바로 바뀌고, 안 보일 때는 움직임을 멈춘다.
 // 주소에 이 파일의 수정 시각을 붙여, 새 버전이 되면 저장된 옛것 대신 새것을 받는다
 const screens = {};
 let now = null, table = null, aired = ''; // aired: 지금 방송에 나가는 화면. 전환 효과가 덮기 전까지는 now.screen과 다를 수 있다
 const base = screen => screen.replace('wait2', 'wait');
 function paint() {
   stage.classList.toggle('off', !now.visible || aired !== 'game');
-  ['pick', 'wait', 'result'].forEach(name => {
+  ['pick', 'wait', 'wait3'].forEach(name => {
     let f = screens[name];
     const tell = () => f.contentWindow.postMessage(Object.assign({}, now, { screen: aired, board: table }), location.origin);
     if (!f) {

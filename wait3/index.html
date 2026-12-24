@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 풀리그 결과</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>괴물컵 대기화면 3</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Barlow:600&display=swap">
 <style>
 /* OBS 25(Chromium 75)에서도 보여야 하므로 최신 문법은 쓰지 않는다. 움직임은 transform과 opacity만 써서 가볍게 한다 */
@@ -72,8 +72,13 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .duel .team{font-size:58px;padding-top:8px}
 .duel i{font-size:32px;color:#b9b2cc}
 .duel p{margin:0;height:80px;font-size:27px;line-height:62px;text-align:center;color:#5fd39a}
-.game div{display:grid;grid-template-columns:1fr 100px 1fr;align-items:center;height:238px;text-align:center}
-.game .team{font-size:38px;padding-top:4px}.game i{font:600 30px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}.game .score{font-size:46px;color:#5fd39a}
+/* 집계 중: 빠진 경기와 항목 */
+.lack{display:flex;flex-direction:column;align-items:center;justify-content:center;border-color:#cbb8ff;text-align:center}
+.lack small{font-size:20px;line-height:28px;color:#b9b2cc}.lack .team{font-size:38px;line-height:62px}.lack .team i{margin:0 14px;font:600 22px/1 Paperlogy,'Malgun Gothic',sans-serif;color:#b9b2cc}
+.lack span{font-size:26px;line-height:36px;color:#cbb8ff}
+#story .half{height:143px}.half .team{font-size:29px;line-height:44px}.half span{font-size:22px;line-height:30px}.more{font-size:30px;color:#cbb8ff}
+.ago{font-style:normal}#ties .ago{display:block;font-size:40px;line-height:48px;text-align:center;color:#cbb8ff}
+.duel .wait{color:#cbb8ff;font-size:25px}
 i{font-style:normal;font-weight:600}
 #support{position:absolute;left:460px;top:1000px;width:1000px;height:42px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 #support i,#support b{display:flex;align-items:center;font-weight:600}
@@ -94,13 +99,24 @@ i{font-style:normal;font-weight:600}
 <script>
 /* ---- 판정 ----
    순위: 승점 > 세트 득실 > 승자승(동률 팀끼리의 경기에서 얻은 승점) > 평균 승리 시간(짧은 팀) > 추첨. 승자승까지 같은 묶음이 4위와 5위에 걸치면 두 팀이 단판으로 가린다
-   받는 값: rows의 avg(이긴 세트의 평균 시간, 초), again({ a, b, win } = 4·5위전 두 팀과 이긴 팀). 시트의 순위는 4·5위전 결과를 반영하지 못할 수 있어 쓰지 않는다
-   kind: open = 아직 단정할 수 없음, 1 = 두 팀이 4·5위전, 2 = 3팀 동률에서 3위가 먼저 진출, 3 = 3팀 동률에서 6위가 먼저 탈락, 4 = 4·5위전 없음, 0 = 그 밖의 4·5위전(4팀 이상 동률) */
+   받는 값: sets(경기마다 두 세트의 { w: 이긴 쪽 'a'나 'b', t: 초 }), duel({ a, b, w, t } = 4·5위전). 시트의 순위는 4·5위전 결과를 반영하지 못할 수 있어 쓰지 않는다
+   풀리그의 승패나 경기 시간이 하나라도 비었으면 missing에 적고 판정하지 않는다. 4·5위전도 팀, 승패, 시간이 모두 있어야 끝난 것으로 본다(덜 찼으면 half에 빠진 것을 적는다)
+   kind: open = 집계 중, 1 = 두 팀이 4·5위전, 2 = 3팀 동률에서 3위가 먼저 진출, 3 = 3팀 동률에서 6위가 먼저 탈락, 4 = 4·5위전 없음, 0 = 그 밖의 4·5위전(4팀 이상 동률) */
 function judge(b) {
-  const games = (b.days || []).reduce((all, d) => all.concat(d.games), []), T = {};
-  b.rows.forEach(r => T[r.name] = { name: r.name, w: 0, d: 0, l: 0, p: 0, gap: 0, h: 0, sets: 0, avg: r.avg });
-  const known = games.filter(g => T[g.a] && T[g.b]), done = known.filter(g => g.x + g.y === 2), total = b.rows.length * (b.rows.length - 1) / 2;
-  known.forEach(g => { T[g.a].sets += g.x; T[g.b].sets += g.y; });
+  const T = {}, missing = [], games = [], total = b.rows.length * (b.rows.length - 1) / 2;
+  b.rows.forEach(r => T[r.name] = { name: r.name, w: 0, d: 0, l: 0, p: 0, gap: 0, h: 0, sets: 0, sum: 0 });
+  (b.days || []).forEach(d => d.games.forEach(g => {
+    if (!T[g.a] || !T[g.b]) return;
+    const sets = b.sets && b.sets[g.n - 1], blank = [], part = [];
+    games.push(sets ? { a: g.a, b: g.b, x: sets.filter(s => s.w === 'a').length, y: sets.filter(s => s.w === 'b').length } : g);
+    (sets || [{}, {}]).forEach((s, i) => {
+      if (s.w && s.t) { const t = T[s.w === 'a' ? g.a : g.b]; t.sets++; t.sum += s.t; } else if (!s.w && !s.t) blank.push(i + 1); else part.push(i + 1 + '세트 ' + (s.w ? '경기 시간' : '승패'));
+    });
+    if (blank.length) part.unshift(blank.join('·') + '세트 기록');
+    if (part.length) missing.push({ n: g.n, day: d.name, a: g.a, b: g.b, what: part.join(', ') });
+  }));
+  Object.keys(T).forEach(k => { const t = T[k]; if (t.sets) t.avg = t.sum / t.sets; });
+  const done = games.filter(g => g.x + g.y === 2);
   done.forEach(g => {
     const A = T[g.a], B = T[g.b];
     A.gap += g.x - g.y; B.gap += g.y - g.x;
@@ -110,35 +126,38 @@ function judge(b) {
   done.forEach(g => { const A = T[g.a], B = T[g.b]; if (near(A, B)) { if (g.x === g.y) { A.h++; B.h++; } else (g.x > g.y ? A : B).h += 3; } });
   const list = b.rows.map(r => T[r.name]), at = t => t.avg === undefined ? 1e9 : t.avg; // 이긴 세트가 없으면 맨 뒤
   list.sort((a, b) => b.p - a.p || b.gap - a.gap || b.h - a.h || at(a) - at(b));
-  const v = { kind: 'open', list, done: done.length, total, why: '', group: null, pair: null, win: '', byTime: [], top: null };
-  if (done.length !== total) { v.why = 'games'; return v; }
+  const v = { kind: 'open', list, total, missing, half: '', lot: false, group: null, pair: null, win: '', byTime: [], top: null };
+  if (missing.length || games.length !== total) return v;
   for (let i = 0; i < list.length;) {
     let j = i + 1; while (j < list.length && same(list[i], list[j])) j++;
     const again = i < 4 && j > 4;
     for (let k = i; k < j - 1; k++) {
       if (again && k === 3) continue; // 4위와 5위 사이는 시간이 아니라 단판으로 가린다
       const [a, c] = [list[k], list[k + 1]];
-      // 묶음에 시간을 모르는 팀이 하나라도 있으면 순서를 정할 수 없다
-      if (list.slice(i, j).some(t => t.sets && t.avg === undefined)) v.why = 'time'; else if (at(a) === at(c)) v.why = v.why || 'lot';
+      if (at(a) === at(c)) v.lot = true;
       [a, c].forEach(t => { if (!v.byTime.includes(t)) v.byTime.push(t); });
     }
     if (i === 0 && j > 1 && j < 5) v.top = list.slice(0, j); // 1위가 동률이라 평균 승리 시간으로 정해졌다. 1위는 플레이오프 상대를 고르므로 시간을 이름 아래에도 보여준다
     if (again) { v.group = list.slice(i, j); v.pair = [list[3], list[4]]; if (j - i > 2) v.group.forEach(t => { if (!v.byTime.includes(t)) v.byTime.push(t); }); v.kind = j - i === 2 ? 1 : i === 2 && j === 5 ? 2 : i === 3 && j === 6 ? 3 : 0; }
     i = j;
   }
-  if (v.why) { v.kind = 'open'; v.group = v.pair = v.top = null; return v; }
+  if (v.lot) { v.kind = 'open'; v.group = v.pair = v.top = null; return v; }
   if (!v.pair) { v.kind = 4; return v; }
-  const r = b.again, names = v.pair.map(t => t.name);
-  if (r && r.win && names.includes(r.a) && names.includes(r.b) && r.a !== r.b && names.includes(r.win)) {
-    v.win = r.win;
-    if (list[4].name === r.win) { const t = list[3]; list[3] = list[4]; list[4] = t; }
+  const r = b.duel, names = v.pair.map(t => t.name);
+  if (r && (r.w || r.t)) {
+    const teams = r.a !== r.b && names.includes(r.a) && names.includes(r.b);
+    v.half = [teams ? '' : '팀', r.w ? '' : '승패', r.t ? '' : '경기 시간'].filter(Boolean).join(', ');
+    if (!v.half) {
+      v.win = r.w === 'a' ? r.a : r.b;
+      if (list[4].name === v.win) { const t = list[3]; list[3] = list[4]; list[4] = t; }
+    }
   }
   return v;
 }
 /* ---- 화면 ---- */
 const $ = id => document.getElementById(id), stage = $('stage'), lines = {};
 const make = (tag, cls, text, box) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (box) box.appendChild(e); return e; };
-let verdict = null, today = null, drawn = '', swapping = 0;
+let verdict = null, stamp = 0, drawn = '', swapping = 0;
 // 서로 다른 시간이 초까지 같아 보이면 소수 첫째 자리까지 보여준다
 function clock(s, fine) { const t = fine ? Math.round(s * 10) / 10 : Math.round(s), m = Math.floor(t / 60), r = t - m * 60; return m + ':' + (r < 10 ? '0' : '') + (fine ? r.toFixed(1) : r); }
 const isFine = v => { const seen = {}; return v.list.some(t => { if (t.avg === undefined) return false; const k = clock(t.avg), was = seen[k]; seen[k] = t.avg; return was !== undefined && was !== t.avg; }); };
@@ -173,13 +192,16 @@ function drawStory(v) {
   };
   box.textContent = '';
   if (v.kind === 'open') {
-    say(v.why === 'games' ? '풀리그 진행 중' : '풀리그 종료', v.why === 'games' ? v.total + '경기 중 ' + v.done + '경기 종료' : v.why === 'lot' ? '평균 승리 시간까지 같아 추첨으로 정합니다' : '평균 승리 시간을 확인하고 있습니다');
-    const games = today ? today.games : [];
-    box.style.gridTemplateColumns = 'repeat(' + (games.length || 1) + ',1fr)';
-    games.forEach(g => {
-      const d = make('div', '', undefined, panel('game', today.name + ' MATCH ' + g.n)), any = g.x + g.y;
-      make('b', 'team', g.a, d); make('i', any ? 'score' : '', any ? g.x + ' : ' + g.y : 'VS', d); make('b', 'team', g.b, d);
+    if (v.lot) { say('추첨 대기', '평균 승리 시간까지 같아 추첨으로 정합니다'); return; }
+    say('집계 중', v.total + '경기 중 ' + (v.total - v.missing.length) + '경기 집계 완료');
+    const some = v.missing.length > 6 ? v.missing.slice(0, 5) : v.missing, many = some.length > 3;
+    box.style.gridTemplateColumns = 'repeat(' + (many ? 3 : some.length || 1) + ',1fr)';
+    some.forEach(g => {
+      const p = panel('lack' + (many ? ' half' : '')), d = make('div', '', g.a, p);
+      p.insertBefore(make('small', '', g.day + ' MATCH ' + g.n), d); d.className = 'team'; make('i', '', 'vs', d); d.appendChild(document.createTextNode(g.b));
+      make('span', '', g.what + ' 없음', p);
     });
+    if (v.missing.length > 6) make('div', '', '외 ' + (v.missing.length - 5) + '경기', panel('lack half more'));
     return;
   }
   if (!v.pair || v.win) {
@@ -212,13 +234,14 @@ function drawStory(v) {
   const p = panel('duel'), h = make('h2', '', undefined, p), d = make('div', '', undefined, p);
   make('b', '', '4·5위 결정전', h); make('span', '', '단판', h);
   make('b', 'team', v.pair[0].name, d); make('i', '', 'VS', d); make('b', 'team', v.pair[1].name, d);
-  make('p', '', '이긴 팀이 4위로 플레이오프 진출', p);
+  make('p', v.half ? 'wait' : '', v.half ? '단판전 집계 중 · ' + v.half + ' 없음 · ' : '이긴 팀이 4위로 플레이오프 진출', p);
+  if (v.half) make('em', 'ago', '', p.lastChild);
 }
 // 승점이 같은 이웃 순위마다 무엇으로 갈렸는지 적는다. 같은 기준으로 이어진 순위는 한 줄로 묶는다
 function drawTies(v) {
   const box = $('ties'), L = v.list, fine = isFine(v), runs = [];
   box.textContent = '';
-  if (v.kind === 'open') return;
+  if (v.kind === 'open') { make('p', '', '마지막 갱신', box); make('em', 'ago', '', box); return; }
   for (let i = 0; i < L.length - 1; i++) {
     const a = L[i], b = L[i + 1], last = runs[runs.length - 1];
     if (a.p !== b.p) continue;
@@ -234,16 +257,24 @@ function drawTies(v) {
     make('i', '', r.how === 'gap' ? teams.map(t => sign(t.gap)).join(' > ') : r.how === 'h' ? teams.map(t => t.h).join(' > ') + '점' : r.how === 'time' ? teams.map(t => clock(t.avg, fine)).join(' < ') : v.win ? '단판전 ' + v.win + ' 승리' : '단판전으로 결정', d);
   });
 }
-function paint() { swapping = 0; drawTable(verdict); drawTies(verdict); drawStory(verdict); stage.classList.remove('fade'); }
+// 마지막으로 새 값이 들어온 지 얼마나 됐는지. 1초마다 고쳐 쓴다
+function drawAgo() {
+  const s = Math.max(0, Math.floor((Date.now() - stamp) / 1000)), m = Math.floor(s / 60);
+  const text = s < 60 ? s + '초 전' : m < 60 ? m + '분 ' + s % 60 + '초 전' : Math.floor(m / 60) + '시간 ' + m % 60 + '분 전';
+  document.querySelectorAll('.ago').forEach(e => { e.textContent = text + (e.parentNode.id === 'ties' ? '' : ' 갱신'); });
+}
+setInterval(() => { if (on) drawAgo(); }, 1000);
+function paint() { swapping = 0; drawTable(verdict); drawTies(verdict); drawStory(verdict); drawAgo(); stage.classList.remove('fade'); }
 // smooth: 방송에 나가는 중에 결과가 바뀌면 부드럽게 넘긴다
 // foe: 1위가 고른 플레이오프 1경기 상대. 컨트롤러가 보낸다. 네 팀이 정해진 뒤에 3위나 4위인 팀만 받는다
 function update(board, smooth, foe) {
   const v = judge(board);
   v.foe = (v.kind === 4 || v.win) && v.list.slice(2, 4).some(t => t.name === foe) ? foe : '';
-  const key = JSON.stringify([v, board.day]);
+  const key = JSON.stringify(v);
+  stamp = board.t; if (drawn) drawAgo();
   if (key === drawn) return;
   const first = !drawn;
-  drawn = key; verdict = v; today = board.day;
+  drawn = key; verdict = v;
   if (swapping) return;
   if (smooth && !first) { stage.classList.add('fade'); swapping = setTimeout(paint, 320); } else paint();
 }
@@ -294,7 +325,7 @@ function run(show) {
 }
 if (new URLSearchParams(location.search).has('embed')) addEventListener('message', e => {
   if (e.source !== parent || e.origin !== location.origin) return;
-  const was = on, show = e.data.visible && e.data.screen === 'result';
+  const was = on, show = e.data.visible && e.data.screen === 'wait3';
   run(show);
   if (e.data.board) update(e.data.board, was && show, e.data.foe);
 });
