@@ -55,6 +55,15 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .all #rows .row{width:776px;font-size:30px}
 .all #rows .row b{font-size:32px}
 .all #rows .row span:last-child{font-size:34px}
+/* 방송 시작 카운트다운: stage에 count가 붙은 동안만 보인다. 1에서는 로고를 줄이고, 2에서는 로고를 위로 올려 자리를 만든다 */
+#clock{position:absolute;left:902px;top:322px;width:800px;text-align:center;opacity:0;transition:opacity .3s}
+#clock small{display:block;font-size:26px;line-height:32px;color:#b9b2cc}
+#clock div{display:flex;justify-content:center;font:600 100px/96px Barlow,'Malgun Gothic',sans-serif;color:#5fd39a}
+#clock span{width:58px}#clock .colon{width:34px}
+.all #clock{left:444px;top:350px;width:568px}
+.count #clock{opacity:1}.fade #clock{opacity:0}
+.count #logo{transform:translate(120px,-52px) scale(.7)}
+.count.all #logo{transform:translate(-458px,-30px) scale(.71)}
 .day{border:2px solid #54458a;background:rgba(10,9,15,.82)}
 .day h2{margin:0;height:58px;font:600 25px/58px Paperlogy,'Malgun Gothic',sans-serif;text-align:center;background:rgba(84,69,138,.38)}
 .day h2 b{font-weight:600;margin-right:10px}
@@ -73,6 +82,7 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
   <div id="hero"><div class="glow" id="g1"></div><div class="glow" id="g2"></div><div id="floor"></div>
   <video src="statue.webm" poster="statue.webp" loop muted playsinline preload="auto"></video></div>
   <img id="logo" src="logo.webp" alt="괴물컵">
+  <div id="clock"><small>방송 시작까지</small><div></div></div>
   <div class="panel" id="match"></div><div class="panel" id="table"></div>
   <div id="days"></div>
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
@@ -137,6 +147,18 @@ function update(board, smooth) {
   if (smooth && drawn) { stage.classList.add('fade'); swapping = setTimeout(layout, 320); return; }
   stage.classList.add('jump'); layout(); stage.offsetWidth; stage.classList.remove('jump');
 }
+/* ---- 방송 시작 카운트다운 ---- */
+// 한국 시간으로 방송 시작 2시간 전부터 시작까지만 분:초를 보여준다. 방송은 18시, 결승날(12월 27일)만 14시에 시작한다
+function countdown() {
+  const now = new Date(Date.now() + 9 * 3600000), start = now.toISOString().slice(5, 10) === '12-27' ? 14 : 18; // 컴퓨터의 시간대와 상관없이 한국 시간
+  const left = Math.ceil(start * 3600 - (now.getTime() % 86400000) / 1000), show = left > 0 && left <= 7200;
+  stage.classList.toggle('count', show);
+  if (!show) return;
+  const text = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'), box = document.querySelector('#clock div');
+  if (box.textContent !== text) box.innerHTML = text.replace(/./g, c => '<span' + (c === ':' ? ' class="colon"' : '') + '>' + c + '</span>');
+}
+stage.classList.add('jump'); countdown(); stage.offsetWidth; stage.classList.remove('jump'); // 처음 열 때는 로고가 움직이지 않는다
+setInterval(countdown, 200);
 /* ---- 순위표 ---- */
 const lines = {};
 let drawn = '';
