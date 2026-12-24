@@ -28,6 +28,7 @@ video{position:absolute;left:762px;top:802px;width:138px;height:190px}
 <div id="stage" class="off"><svg width="1920" height="1080"></svg><canvas class="dust" width="560" height="1080"></canvas><canvas class="dust" width="560" height="1080" style="left:1360px"></canvas><video src="statue360.webm" poster="statue360.png" autoplay loop muted playsinline></video><img src="logo.png?v=2" alt="괴물컵" style="left:1045px;top:834px;width:236px"><div id="support"><i><img src="charon.png" alt="CHARON" style="height:27px"></i><b><img src="chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="enchant.svg" alt="ENCHANT" style="height:29px"></i></div><div id="text"></div></div>
 <script src="../config.js"></script>
 <script src="../common.js"></script>
+<script src="../judge.js?v=1"></script>
 <script>
 // 주소 뒤 옵션: ?swap = 좌우 팀 바꾸기, ?demo = 개인키 없이 기본값으로 보기, ?embed = 통합 오버레이(overlay/) 안에서 값을 넘겨받아 보여주기
 const query = new URLSearchParams(location.search), stage = document.getElementById('stage'), text = document.getElementById('text');
@@ -99,7 +100,7 @@ function put(cls, css, value, room) {
   let size = parseFloat(getComputedStyle(d).fontSize);
   while (room && s.offsetWidth > room && size > 16) d.style.fontSize = --size + 'px';
 }
-function draw(s) {
+function draw(s, single) {
   text.textContent = '';
   const sides = [[s.left, s.leftWins], [s.right, s.rightWins]];
   if (query.has('swap')) sides.reverse();
@@ -119,14 +120,14 @@ function draw(s) {
   });
   put('set', 'left:900px;width:120px;text-align:center;top:41px;font-size:18px', 'Timer');
   const set = s.leftWins + s.rightWins + 1;
-  put('set', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px', 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''));
+  put('set', 'left:927px;width:236px;text-align:center;top:934px;font-size:24px', single ? '4·5위 결정전 · 단판' : 'BO' + SETS + (set <= SETS ? ' · ' + set + '세트 픽밴' : ''), 230);
 }
 // 컨트롤러의 '숨기기'는 게임 화면용이라 여기서는 따르지 않는다. 연결이 끊겨도 마지막 값은 유지된다
-function show(state) {
-  const s = fullState(state), key = JSON.stringify([s.left, s.right, s.leftWins, s.rightWins, s.captain]);
+function show(state, single) {
+  const s = fullState(state), key = JSON.stringify([s.left, s.right, s.leftWins, s.rightWins, s.captain, !!single]);
   if (key === last) return;
   last = key;
-  const go = () => { if (key === last) { draw(s); stage.classList.remove('off'); } };
+  const go = () => { if (key === last) { draw(s, single); stage.classList.remove('off'); } };
   Promise.race([Promise.all(["700 40px 'NEXON Football Gothic'", '600 40px Paperlogy', '600 40px Barlow'].map(f => document.fonts.load(f))),
     new Promise(r => setTimeout(r, 2500))]).then(go, go);
 }
@@ -141,7 +142,7 @@ else if (query.has('embed')) {
   pause(true);
   addEventListener('message', e => {
     if (e.source !== parent || e.origin !== location.origin) return;
-    show(e.data); pause(!(e.data.visible && e.data.screen === 'pick'));
+    show(e.data, isSingle(e.data.board)); pause(!(e.data.visible && e.data.screen === 'pick'));
   });
 } else {
   const room = location.hash.slice(1);
