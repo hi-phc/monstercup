@@ -137,7 +137,7 @@ function chances(board, winner) {
 }
 // 확정과 탈락은 정말로 정해졌을 때만 쓴다. 99.7%나 0.2%를 100%, 0%로 적지 않는다
 const oddsText = p => p > 1 - 1e-9 ? '확정' : p < 1e-9 ? '탈락' : p > .99 ? '99%+' : p < .01 ? '1% 미만' : Math.round(p * 100) + '%';
-let odds = null, oddsOf = '', champ = '', wish = true; // wish: 컨트롤러의 '진출 확률 표기'
+let odds = null, oddsOf = '', champ = '', wish = false; // wish: 컨트롤러의 '진출 확률 표기'
 function readOdds(board) {
   if (!wish || typeof judge !== 'function') return null;
   const now = JSON.stringify([board.sets, board.days, board.rows.map(r => r.name), champ]);
@@ -299,7 +299,7 @@ if (new URLSearchParams(location.search).has('embed')) addEventListener('message
   const was = on, show = e.data.visible && (e.data.screen === 'wait' || e.data.screen === 'wait2');
   if (show) wide = e.data.screen === 'wait2';
   run(show);
-  champ = e.data.duel || ''; wish = e.data.odds !== false;
+  champ = e.data.duel || ''; wish = e.data.odds === true;
   if (e.data.board) update(e.data.board, was && show);
 });
 else run(true);

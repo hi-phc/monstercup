@@ -123,7 +123,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 <div class="mine"><b>내 오버레이 주소</b><small>OBS 브라우저 소스에 넣으세요. 너비 1920, 높이 1080. 개인키는 가려져 있고 복사하면 들어갑니다</small>
   <div><code id="url"></code><button id="copy" aria-label="내 오버레이 주소 복사">주소 복사</button><button id="refresh">오버레이 새로고침</button></div></div>
 <section id="live" aria-label="지금 방송">
-  <label class="opt" id="odds-row"><input type="checkbox" id="odds" checked>진출 확률 표기<small>대기화면 1, 2의 순위표</small></label>
+  <label class="opt" id="odds-row"><input type="checkbox" id="odds">진출 확률 표기<small>대기화면 1, 2의 순위표</small></label>
   <div class="screens" role="group" aria-label="방송 화면 전환"><button id="to-wait">대기화면 1<small>오늘 대진과 순위표</small></button><button id="to-wait2">대기화면 2<small>1~5일차와 순위표</small></button><button id="to-pick">밴픽화면<small>챔피언 고르는 동안</small></button><button id="to-game">인게임화면<small>팀명, 점수, 선수 닉네임</small></button></div>
   <div class="final" role="group" aria-label="최종 결과"><button id="to-wait3">최종 결과 화면<small>순위 확정, 단판전, 플레이오프 안내</small></button>
     <div><b>단판전 승리<small>둘 중 하나</small></b><div id="duel" role="group" aria-label="단판전 승리 팀"><button></button><button></button><span></span></div></div>
@@ -165,7 +165,7 @@ code{background:#0b0e10;border:1px solid var(--line);border-radius:4px;padding:4
 </main>
 <script src="config.js"></script>
 <!-- common.js를 고치면 v 숫자도 올린다. 새 화면에 저장된 옛 common.js가 섞이면 저장이 거부될 수 있다 -->
-<script src="common.js?v=8"></script>
+<script src="common.js?v=9"></script>
 <script src="judge.js?v=1"></script>
 <script src="explain.js?v=1"></script>
 <script>
