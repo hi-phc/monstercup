@@ -95,7 +95,35 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .seat{display:grid;grid-template-columns:104px 1fr 170px;align-items:center;height:107px;border-top:1px solid rgba(255,255,255,.12);text-align:center}
 .seat i{font-size:30px;color:#5fd39a}.seat .team{font-size:46px;padding-top:6px;text-align:left}.seat span{font-size:21px;color:#cbb8ff;white-space:nowrap}
 .final .seat{display:block;line-height:107px;font-size:34px}
-#bracket svg{position:absolute;left:620px;top:0;width:140px;height:582px}
+/* 두 경기에서 결승으로 이어지는 선. 선마다 나눠 두어 차례로 자라나게 한다 */
+.wire{position:absolute;background:#5fd39a}
+.w1,.w2{left:620px;width:62px;height:5px;transform-origin:0 50%}.w1{top:136px}.w2{top:442px}
+.w3,.w4{left:677px;width:5px;height:156px}.w3{top:136px;transform-origin:50% 0}.w4{top:291px;transform-origin:50% 100%}
+.w5{left:682px;top:289px;width:58px;height:5px;transform-origin:0 50%}
+.tip{position:absolute;left:738px;top:277px;border:14px solid transparent;border-left:20px solid #5fd39a;border-right:0}
+/* 1위가 상대를 고르는 순간: 고른 팀은 켜지고 고르지 않은 팀은 흐려진다 */
+.choice{position:relative;transition:transform .45s cubic-bezier(.23,1,.32,1),opacity .45s}
+.choice::before{content:'';position:absolute;left:-2px;right:-2px;top:-2px;bottom:-2px;border:4px solid #5fd39a;background:rgba(95,211,154,.16);opacity:0;transition:opacity .3s}
+.choice::after{content:'1위의 선택';position:absolute;left:50%;top:-32px;width:150px;height:38px;margin-left:-75px;background:#5fd39a;color:#0c1a13;font-size:22px;line-height:38px;opacity:0;transform:translateY(12px);transition:transform .4s cubic-bezier(.23,1,.32,1),opacity .25s}
+.choice.yes{transform:scale(1.05)}.choice.yes::before{opacity:1}.choice.yes::after{opacity:1;transform:none;transition-delay:.15s}
+.choice.no{opacity:.22;transform:scale(.96)}
+.picking .or{opacity:0}.or{transition:opacity .3s}
+/* 이어서 대진표가 1경기, 고른 팀, 2경기, 선, 결승, 날짜 순서로 나온다 */
+@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+@keyframes land{0%{opacity:0;transform:scale(1.3)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@keyframes growx{from{transform:scaleX(0)}}
+@keyframes growy{from{transform:scaleY(0)}}
+@keyframes show{from{opacity:0}}
+.reveal .po,.reveal .final,.reveal #when,.reveal #bracket p{animation:rise .55s cubic-bezier(.23,1,.32,1) .2s both}
+.reveal .chosen>*{animation:land .45s cubic-bezier(.23,1,.32,1) .85s both}
+.chosen{position:relative}.chosen::after{content:'';position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(95,211,154,.42);opacity:0;pointer-events:none}
+.reveal .chosen::after{animation:flash .9s ease-out 1s both}
+.reveal .po+.po{animation-delay:1.35s}
+.reveal .w1,.reveal .w2{animation:growx .22s ease-out 1.95s both}
+.reveal .w3,.reveal .w4{animation:growy .24s linear 2.15s both}
+.reveal .w5{animation:growx .2s ease-out 2.37s both}.reveal .tip{animation:show .15s 2.52s both}
+.reveal .final{animation-delay:2.5s}.reveal #when{animation-delay:2.95s}.reveal #bracket p{animation-delay:3.1s}
 #when{position:absolute;left:760px;top:-52px;width:610px;height:150px;text-align:center}
 #when b{display:block;font-size:54px;line-height:74px;font-weight:600;color:#fff;white-space:nowrap}
 #when span{display:inline-block;height:48px;padding:0 24px;background:#5fd39a;color:#0c1a13;font-size:29px;line-height:48px;white-space:nowrap}
@@ -151,10 +179,10 @@ const WHEN = '12월 27일(일) 오후 2시', WHERE = '카론 CHARON 채널';
 // 플레이오프 안내. 1경기는 1위와 1위가 고른 팀, 2경기는 2위와 남은 팀, 두 경기의 승리 팀이 결승에서 만난다
 function drawBracket(v) {
   const box = $('bracket'), [one, two, three, four] = v.list, foe = three.name === v.foe ? three : four, rest = foe === three ? four : three;
-  box.innerHTML = '<svg viewBox="0 0 140 582" fill="none" stroke="#5fd39a" stroke-width="5"><path d="M0 138H60V444H0M60 291H122"/><path d="M118 277 138 291 118 305z" fill="#5fd39a" stroke="none"/></svg>';
+  box.innerHTML = '<i class="wire w1"></i><i class="wire w2"></i><i class="wire w3"></i><i class="wire w4"></i><i class="wire w5"></i><i class="tip"></i>';
   const match = (title, top, a, b, note) => {
     const p = make('div', 'panel po', undefined, box); p.style.top = top + 'px'; make('h2', '', title + ' · Bo3', p);
-    [[a, '풀리그 ' + (v.list.indexOf(a) + 1) + '위'], [b, note]].forEach(([t, text]) => { const d = make('div', 'seat', undefined, p); make('i', '', v.list.indexOf(t) + 1 + '위', d); make('b', 'team', t.name, d); make('span', '', text, d); });
+    [[a, '풀리그 ' + (v.list.indexOf(a) + 1) + '위'], [b, note]].forEach(([t, text]) => { const d = make('div', 'seat' + (t === foe ? ' chosen' : ''), undefined, p); make('i', '', v.list.indexOf(t) + 1 + '위', d); make('b', 'team', t.name, d); make('span', '', text, d); });
   };
   match('플레이오프 1경기', 0, one, foe, '1위가 선택'); match('플레이오프 2경기', 306, two, rest, '남은 팀');
   const f = make('div', 'panel final', undefined, box); make('h2', '', '결승전 · Bo5', f);
@@ -251,7 +279,18 @@ function drawAgo() {
   document.querySelectorAll('.ago').forEach(e => { e.textContent = text; });
 }
 setInterval(() => { if (on) drawAgo(); }, 1000);
-function paint() { swapping = 0; drawTable(verdict); drawTies(verdict); drawStory(verdict); drawAgo(); stage.classList.remove('fade'); }
+// 1위가 상대를 고른 순간. 지금 화면에서 고른 팀을 켠 다음 대진표를 차례로 보여준다. 도중에 취소하거나 바꾸면 마지막 값으로 그린다
+function pickFoe(v) {
+  const boxes = document.querySelectorAll('.choice');
+  stage.classList.add('picking');
+  $('say').children[0].textContent = '1위의 선택'; $('say').children[1].textContent = '1위 ' + v.list[0].name + '의 상대가 정해졌습니다';
+  boxes.forEach((e, i) => e.classList.add(v.list[i + 2].name === v.foe ? 'yes' : 'no'));
+  swapping = setTimeout(() => {
+    stage.classList.add('fade');
+    swapping = setTimeout(() => paint(true), 320);
+  }, 1500);
+}
+function paint(reveal) { swapping = 0; stage.classList.remove('picking'); stage.classList.toggle('reveal', reveal === true && !!verdict.foe); drawTable(verdict); drawTies(verdict); drawStory(verdict); drawAgo(); stage.classList.remove('fade'); }
 // smooth: 방송에 나가는 중에 결과가 바뀌면 부드럽게 넘긴다
 // s: 컨트롤러가 보낸 값. duel = 4·5위전에서 이긴 팀, foe = 1위가 고른 플레이오프 1경기 상대. 네 팀이 정해진 뒤에 3위나 4위인 팀만 받는다
 function update(board, smooth, s) {
@@ -263,7 +302,8 @@ function update(board, smooth, s) {
   const first = !drawn;
   drawn = key; verdict = v;
   if (swapping) return;
-  if (smooth && !first) { stage.classList.add('fade'); swapping = setTimeout(paint, 320); } else paint();
+  if (smooth && !first && v.foe && document.querySelector('.choice') && !stage.classList.contains('guide')) pickFoe(v);
+  else if (smooth && !first) { stage.classList.add('fade'); swapping = setTimeout(paint, 320); } else paint();
 }
 // 통합 오버레이(overlay/) 안에서는 이 화면이 방송에 나갈 때만 움직인다. 배경은 대기화면(wait/)과 같다
 const video = document.querySelector('video');
