@@ -21,9 +21,10 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #say{position:absolute;left:432px;top:300px;width:540px;text-align:center}
 #say b{display:block;font-weight:600;font-size:48px;line-height:60px;color:#5fd39a;white-space:nowrap}
 #say span{display:block;font-size:24px;line-height:34px;color:#d9d3e8;word-break:keep-all}
-/* 타이브레이크: 승점이 같은 순위가 무엇으로 갈렸는지 */
+/* 승점이 같은 순위가 무엇으로 갈렸는지 */
 #ties{position:absolute;left:452px;top:412px;width:500px}
 #ties p{margin:0 0 8px;font-size:20px;line-height:26px;color:#b9b2cc;text-align:center}
+#ties p+p{margin-top:-6px}
 #ties div{display:grid;grid-template-columns:120px 130px 1fr;height:40px;line-height:1;align-items:center;border-top:1px solid rgba(255,255,255,.12);font-size:22px;text-align:center;white-space:nowrap}
 #ties b{font-weight:600;color:#fff}#ties span{color:#cbb8ff}#ties i{font:600 24px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;color:#fff}
 #say,#ties,#story,#table,#bracket{transition:opacity .3s}
@@ -265,7 +266,9 @@ function drawTies(v) {
     if (last && last.how === how && last.to === i && how !== 'duel') last.to = i + 1; else runs.push({ how, from: i, to: i + 1 });
   }
   if (!runs.length) return;
-  make('p', '', '타이브레이크: 세트 득실 > 승자승 > 평균 승리 시간', box);
+  // 규정: 순위 산정 기준은 승점 > 세트 득실 > 승자승. 모두 같을 때만 타이브레이커(평균 승리 시간)를 쓰고, 타이브레이커로 4위와 5위가 갈리면 단판으로 가린다
+  make('p', '', '순위 기준: 승점 > 세트 득실 > 승자승', box);
+  if (runs.some(r => r.how === 'time' || r.how === 'duel')) make('p', '', '타이브레이커: 평균 승리 시간' + (v.pair ? ' (4·5위는 단판)' : ' (짧은 팀 우위)'), box);
   runs.forEach(r => {
     const teams = L.slice(r.from, r.to + 1), d = make('div', '', undefined, box);
     make('b', '', teams.map((t, i) => r.from + i + 1).join('·') + '위', d);
