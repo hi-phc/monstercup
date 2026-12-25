@@ -25,7 +25,7 @@ function explain(v, b, foe) {
     }
     const by = (x, y, k) => x.gap !== y.gap ? '세트 득실' : x.h !== y.h ? '승자승' : v.pair && k === 3 ? '단판전' : '평균 승리 시간';
     if (l.length === 2) { const how = by(a, z, i), tail = josa(a.name, '이', '가').slice(a.name.length) + ' ' + (i + 1) + '위입니다.';
-      return why.push(josa(names(l), '은', '는') + ' 승점이 ' + a.p + '점으로 같습니다. ' + (how === '세트 득실' ? '세트 득실이 더 높은 ' + a.name + '(' + signed(a.gap) + ')' : how === '승자승' ? '서로 맞붙은 경기에서 앞선 ' + a.name : '세트 득실과 승자승도 같아, 타이브레이커인 평균 승리 시간이 더 짧은 ' + a.name + '(' + clockOf(a.avg) + ')') + tail); }
+      return why.push(josa(names(l), '은', '는') + ' 승점이 ' + a.p + '점으로 같습니다. ' + (how === '세트 득실' ? '세트 득실이 더 높은 ' + a.name + '(' + signed(a.gap) + ')' : how === '승자승' ? '서로 맞붙은 경기를 2:0으로 이긴 ' + a.name : '세트 득실과 승자승도 같아, 타이브레이커인 평균 승리 시간이 더 짧은 ' + a.name + '(' + clockOf(a.avg) + ')') + tail); }
     // 세 팀 이상: 세트 득실 → 서로 맞붙은 경기 → 단판전이나 시간 순서로, 실제 값을 보여 주며 풀어 쓴다
     let t = names(l) + ' ' + COUNT[l.length] + ' 팀은 승점이 ' + a.p + '점으로 같습니다.';
     const split = (l, k) => { const out = []; l.forEach(x => { const g = out[out.length - 1]; if (g && g[0][k] === x[k]) g.push(x); else out.push([x]); }); return out; }, gaps = split(l, 'gap');

@@ -27,6 +27,9 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #ties p+p{margin-top:-6px}
 #ties div{display:grid;grid-template-columns:120px 130px 1fr;height:40px;line-height:1;align-items:center;border-top:1px solid rgba(255,255,255,.12);font-size:22px;text-align:center;white-space:nowrap}
 #ties b{font-weight:600;color:#fff}#ties span{color:#cbb8ff}#ties i{font:600 24px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;color:#fff}
+/* 승자승: 두 팀이면 맞대결 결과를 한 줄로, 세 팀부터는 팀마다 서로 맞붙은 경기의 전적을 적는다 */
+#ties .vs{grid-template-columns:100px 100px 1fr}#ties .vs i{font:600 22px/1 Paperlogy,'Malgun Gothic',sans-serif}#ties .vs em{margin:0 10px;font:600 25px/1 Barlow,sans-serif;color:#5fd39a}
+#ties .meet{height:50px;border-top:0;align-content:start;grid-row-gap:7px;font-size:21px}#ties .meet i{font:600 19px/1 Paperlogy,'Malgun Gothic',sans-serif;color:#5fd39a}
 #say,#ties,#story,#table,#bracket{transition:opacity .3s}
 .fade #say,.fade #ties,.fade #story,.fade #bracket{opacity:0}
 .panel{border:2px solid #54458a;background:rgba(10,9,15,.82);box-sizing:border-box}
@@ -149,11 +152,12 @@ i{font-style:normal;font-weight:600}
 </div>
 <!-- 파일을 못 읽으면 2초 뒤 이 화면을 다시 연다 -->
 <script src="../judge.js?v=1" onerror="setTimeout(function(){location.reload()},2000)"></script>
+<script src="../explain.js?v=1" onerror="setTimeout(function(){location.reload()},2000)"></script>
 <script>
 /* ---- 화면 ---- */
 const $ = id => document.getElementById(id), stage = $('stage'), lines = {};
 const make = (tag, cls, text, box) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (box) box.appendChild(e); return e; };
-let verdict = null, stamp = 0, drawn = '', swapping = 0;
+let verdict = null, games = null, stamp = 0, drawn = '', swapping = 0;
 // 서로 다른 시간이 초까지 같아 보이면 소수 첫째 자리까지 보여준다
 function clock(s, fine) { const t = fine ? Math.round(s * 10) / 10 : Math.round(s), m = Math.floor(t / 60), r = t - m * 60; return m + ':' + (r < 10 ? '0' : '') + (fine ? r.toFixed(1) : r); }
 const isFine = v => { const seen = {}; return v.list.some(t => { if (t.avg === undefined) return false; const k = clock(t.avg), was = seen[k]; seen[k] = t.avg; return was !== undefined && was !== t.avg; }); };
@@ -254,15 +258,18 @@ function drawStory(v) {
   make('b', 'team', v.pair[0].name, d); make('i', '', 'VS', d); make('b', 'team', v.pair[1].name, d);
   make('p', '', '이긴 팀이 4위로 플레이오프 진출', p);
 }
-// 승점이 같은 이웃 순위마다 무엇으로 갈렸는지 적는다. 같은 기준으로 이어진 순위는 한 줄로 묶는다
+// 승점이 같은 이웃 순위마다 무엇으로 갈렸는지 적는다. 같은 기준으로 이어진 순위는 한 줄로 묶고, 승자승은 승점과 득실이 같은 팀을 모두 묶는다
 function drawTies(v) {
-  const box = $('ties'), L = v.list, fine = isFine(v), runs = [];
+  const box = $('ties'), L = v.list, fine = isFine(v), runs = [], near = (a, b) => a.p === b.p && a.gap === b.gap;
   box.textContent = '';
   if (v.kind === 'open') { make('p', '', '마지막 갱신', box); make('em', 'ago', '', box); return; }
   for (let i = 0; i < L.length - 1; i++) {
-    const a = L[i], b = L[i + 1], last = runs[runs.length - 1];
+    const a = L[i], b = L[i + 1];
     if (a.p !== b.p) continue;
+    if (!i || !near(L[i - 1], a)) { let j = i; while (j < 5 && near(a, L[j + 1])) j++; if (a.h !== L[j].h) runs.push({ how: 'h', from: i, to: j }); }
     const how = a.gap !== b.gap ? 'gap' : a.h !== b.h ? 'h' : v.pair && i === 3 ? 'duel' : 'time';
+    const last = runs[runs.length - 1];
+    if (how === 'h') continue;
     if (last && last.how === how && last.to === i && how !== 'duel') last.to = i + 1; else runs.push({ how, from: i, to: i + 1 });
   }
   if (!runs.length) return;
@@ -270,10 +277,17 @@ function drawTies(v) {
   make('p', '', '순위 기준: 승점 > 세트 득실 > 승자승', box);
   if (runs.some(r => r.how === 'time' || r.how === 'duel')) make('p', '', '타이브레이커: 평균 승리 시간' + (v.pair ? ' (4·5위는 단판)' : ' (짧은 팀 우위)'), box);
   runs.forEach(r => {
-    const teams = L.slice(r.from, r.to + 1), d = make('div', '', undefined, box);
+    const teams = L.slice(r.from, r.to + 1), two = r.how === 'h' && teams.length === 2, d = make('div', two ? 'vs' : '', undefined, box);
     make('b', '', teams.map((t, i) => r.from + i + 1).join('·') + '위', d);
     make('span', '', { gap: '세트 득실', h: '승자승', time: '평균 승리', duel: '모두 동률' }[r.how], d);
-    make('i', '', r.how === 'gap' ? teams.map(t => sign(t.gap)).join(' > ') : r.how === 'h' ? teams.map(t => t.h).join(' > ') + '점' : r.how === 'time' ? teams.map(t => clock(t.avg, fine)).join(' < ') : v.win ? '단판전 ' + v.win + ' 승리' : '단판전으로 결정', d);
+    if (two) { const e = make('i', '', teams[0].name, d); make('em', '', '2:0', e); e.appendChild(document.createTextNode(teams[1].name)); return; } // 두 팀의 승자승이 갈렸으면 맞대결은 2:0이다
+    if (r.how === 'h') {
+      make('i', '', '서로 맞붙은 전적', d);
+      const m = make('div', 'meet', undefined, box); m.style.gridTemplateColumns = 'repeat(' + teams.length + ',1fr)';
+      teams.forEach(t => make('span', '', t.name, m)); teams.forEach(t => make('i', '', meet(t, teams, games), m));
+      return;
+    }
+    make('i', '', r.how === 'gap' ? teams.map(t => sign(t.gap)).join(' > ') : r.how === 'time' ? teams.map(t => clock(t.avg, fine)).join(' < ') : v.win ? '단판전 ' + v.win + ' 승리' : '단판전으로 결정', d);
   });
 }
 // 마지막으로 새 값이 들어온 지 얼마나 됐는지. 1초마다 고쳐 쓴다
@@ -304,7 +318,7 @@ function update(board, smooth, s) {
   stamp = board.t; if (drawn) drawAgo();
   if (key === drawn) return;
   const first = !drawn;
-  drawn = key; verdict = v;
+  drawn = key; verdict = v; games = board;
   if (swapping) return;
   if (smooth && !first && v.foe && document.querySelector('.choice') && !stage.classList.contains('guide')) pickFoe(v);
   else if (smooth && !first) { stage.classList.add('fade'); swapping = setTimeout(paint, 320); } else paint();
