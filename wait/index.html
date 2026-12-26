@@ -34,7 +34,13 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 #rows{position:relative;height:228px;overflow:hidden}
 #rows .row{position:absolute;left:0;top:0;width:556px;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.12);font:600 22px/1 Barlow,Paperlogy,'Malgun Gothic',sans-serif;transition:transform .7s cubic-bezier(.77,0,.175,1),opacity .3s}
 #rows .row b{padding-top:5px;font:700 23px/1 'NEXON Football Gothic','Malgun Gothic',sans-serif;white-space:nowrap}
-#rows .row span:last-child{font-size:25px;color:#5fd39a}
+#rows .row span:nth-child(7){font-size:25px;color:#5fd39a}
+/* 진출 확률: 보일 때만 table에 odds가 붙어 칸이 하나 늘어난다. 정해지면 숫자 대신 확정(초록)이나 탈락(회색)으로 쓴다 */
+#rows .row span.in,#rows .row span.out{padding-top:4px;font-family:Paperlogy,'Malgun Gothic',sans-serif;font-size:21px;color:#5fd39a}
+#rows .row span.out{color:#8f89a3}
+#table.odds .row{grid-template-columns:50px 1fr 44px 40px 40px 40px 58px 98px}
+#table:not(.odds) .row>:nth-child(8),#table:not(.odds) small{display:none}
+#table small{position:absolute;right:16px;top:0;font-size:14px;color:#b9b2cc}
 .pop{animation:pop .9s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* 전체 일정: 대기화면 2를 고르면 stage에 all이 붙는다. 위에는 줄인 동상과 로고, 큰 순위표를, 아래에는 1~5일차를 나란히 둔다 */
@@ -50,11 +56,13 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
 .all #table{left:1060px;top:72px;width:780px;height:488px}
 .all #table h2{height:64px;line-height:64px;font-size:30px}
 .all .row{grid-template-columns:90px 1fr 84px 76px 76px 76px 110px}
+.all #table.odds .row{grid-template-columns:72px 1fr 68px 58px 58px 58px 86px 144px}
 .all .cols{height:36px;line-height:36px;font-size:18px}
 .all #rows{height:384px}
 .all #rows .row{width:776px;font-size:30px}
 .all #rows .row b{font-size:32px}
-.all #rows .row span:last-child{font-size:34px}
+.all #rows .row span:nth-child(7){font-size:34px}
+.all #rows .row span.in,.all #rows .row span.out{font-size:29px}.all #table small{right:22px;font-size:18px}
 /* 방송 시작 카운트다운: stage에 count가 붙은 동안만 보인다. 1에서는 로고를 줄이고, 2에서는 로고를 위로 올려 자리를 만든다 */
 #clock{position:absolute;left:902px;top:322px;width:800px;text-align:center;opacity:0;transition:opacity .3s}
 #clock small{display:block;font-size:26px;line-height:32px;color:#b9b2cc}
@@ -87,7 +95,55 @@ video{position:absolute;left:176px;top:140px;width:562px;height:780px}
   <div id="days"></div>
   <div id="support"><i><img src="../pick/charon.png" alt="CHARON" style="height:32px"></i><b><img src="../pick/chzzk.svg" alt="치지직"><span>제작지원</span></b><i><img src="../pick/enchant.svg" alt="ENCHANT" style="height:34px"></i></div>
 </div>
+<script src="../judge.js?v=1" onerror="setTimeout(function(){location.reload()},2000)"></script>
 <script>
+/* ---- 진출 확률 ---- */
+// 남은 세트의 결과를 모두 넣어 보고 4위 안에 드는 비율을 센다. 세트마다 이길 확률은 반반, 아직 안 한 세트는 30분 경기로 본다
+// 한 세트만 끝난 경기도 그 결과를 쓴다. 4·5위 단판전은 반반이고, 이긴 팀(winner)을 고르면 그대로 따른다. 계산할 수 없으면 null
+const HALF = 1800;
+function chances(board, winner) {
+  if (!board.sets || !board.days) return null;
+  const known = board.sets.map(g => g.map(s => ({ w: s.w, t: s.t || HALF }))), open = [], share = {};
+  known.forEach((g, i) => { if (g.some(s => !s.w)) open.push(i); });
+  if (open.length > 8) return null; // 대회 초반처럼 많이 남으면 계산이 오래 걸린다
+  // 경기마다 나올 수 있는 결과와 그 확률. 남은 두 세트의 시간이 같으면 1:1은 순서와 상관없어 하나로 센다
+  const ways = open.map(i => {
+    const out = [];
+    ['a', 'b'].forEach(x => ['a', 'b'].forEach(y => {
+      const g = [x, y].map((w, k) => ({ w: known[i][k].w || w, t: known[i][k].t })), same = out.find(o => o.key === key(g));
+      if (same) same.p += .25; else out.push({ key: key(g), g, p: .25 });
+    }));
+    return out;
+  });
+  function key(g) { return g.map(s => s.w + s.t).sort().join(); }
+  board.rows.forEach(r => share[r.name] = 0);
+  let fail = false;
+  (function next(k, p) {
+    if (fail) return;
+    if (k < open.length) { ways[k].forEach(o => { known[open[k]] = o.g; next(k + 1, p * o.p); }); return; }
+    const v = judge({ rows: board.rows, days: board.days, sets: known }, winner), L = v.list, seat = L.map((t, i) => i < 4 ? 1 : 0);
+    if (v.missing.length || L.reduce((n, t) => n + t.w + t.d + t.l, 0) !== v.total * 2) { fail = true; return; }
+    const tie = (a, b) => a.p === b.p && a.gap === b.gap && a.h === b.h;
+    if (L[4] && tie(L[3], L[4]) && !v.win) seat[3] = seat[4] = .5;
+    // 평균 승리 시간까지 같으면 추첨이므로 똑같이 나눈다
+    if (v.lot) for (let i = 0; i < L.length;) {
+      let j = i + 1; while (j < L.length && tie(L[i], L[j]) && L[i].avg === L[j].avg) j++;
+      const even = seat.slice(i, j).reduce((a, b) => a + b) / (j - i);
+      while (i < j) seat[i++] = even;
+    }
+    L.forEach((t, i) => share[t.name] += p * seat[i]);
+  })(0, 1);
+  return fail ? null : share;
+}
+// 확정과 탈락은 정말로 정해졌을 때만 쓴다. 99.7%나 0.2%를 100%, 0%로 적지 않는다
+const oddsText = p => p > 1 - 1e-9 ? '확정' : p < 1e-9 ? '탈락' : p > .99 ? '99%+' : p < .01 ? '1% 미만' : Math.round(p * 100) + '%';
+let odds = null, oddsOf = '', champ = '';
+function readOdds(board) {
+  if (typeof judge !== 'function') return null;
+  const now = JSON.stringify([board.sets, board.days, board.rows.map(r => r.name), champ]);
+  if (now !== oddsOf) { oddsOf = now; odds = chances(board, champ); }
+  return odds;
+}
 /* ---- 오늘 대진 ---- */
 let day = '';
 function drawDay(d) {
@@ -166,27 +222,30 @@ function drawBoard(board) {
   if (!board) return;
   const all = stage.classList.contains('all');
   if (all) drawDays(board.days, board.day); else if (board.day) drawDay(board.day);
-  const key = JSON.stringify([board.rows, all]);
+  const odds = readOdds(board), key = JSON.stringify([board.rows, all, odds]);
   if (key === drawn) return;
   drawn = key;
   const table = document.getElementById('table');
-  if (!table.firstChild) table.innerHTML = '<h2>풀리그 순위표</h2><div class="row cols"><span>순위</span><span>팀</span><span>경기</span><span>승</span><span>무</span><span>패</span><span>승점</span></div><div id="rows"></div>';
+  if (!table.firstChild) table.innerHTML = '<h2>풀리그 순위표<small></small></h2><div class="row cols"><span>순위</span><span>팀</span><span>경기</span><span>승</span><span>무</span><span>패</span><span>승점</span><span>진출 확률</span></div><div id="rows"></div>';
+  table.querySelector('small').textContent = odds && Object.keys(odds).some(k => odds[k] > 1e-9 && odds[k] < 1 - 1e-9) ? '세트 승률 50% 가정' : '';
+  table.classList.toggle('odds', !!odds);
   const area = document.getElementById('rows'), h = (all ? 384 : 228) / board.rows.length;
   for (const name in lines) if (!board.rows.some(r => r.name === name)) { area.removeChild(lines[name]); delete lines[name]; }
   board.rows.forEach((r, i) => {
     let line = lines[r.name];
     if (!line) {
       line = lines[r.name] = document.createElement('div');
-      line.className = 'row'; line.innerHTML = '<span></span><b></b><span></span><span></span><span></span><span></span><span></span>';
+      line.className = 'row'; line.innerHTML = '<span></span><b></b><span></span><span></span><span></span><span></span><span></span><span></span>';
       area.appendChild(line);
     }
     line.style.height = h + 'px'; line.style.transform = 'translateY(' + i * h + 'px)';
     // 경기 수는 두 세트가 모두 끝난 경기만 센다. 시트의 승, 무, 패가 끝난 경기만 세므로 그 합과 같다
-    [r.rank, r.name, r.w + r.d + r.l, r.w, r.d, r.l, r.p].forEach((v, n) => {
+    [r.rank, r.name, r.w + r.d + r.l, r.w, r.d, r.l, r.p, odds ? oddsText(odds[r.name]) : '-'].forEach((v, n) => {
       const cell = line.children[n], was = cell.textContent;
       if (was === String(v)) return;
-      cell.textContent = v; cell.className = '';
-      if (was) { cell.offsetWidth; cell.className = 'pop'; } // 바뀐 숫자만 다시 나타난다
+      const kind = v === '확정' ? 'in' : v === '탈락' ? 'out' : '';
+      cell.textContent = v; cell.className = kind;
+      if (was) { cell.offsetWidth; cell.className = kind + ' pop'; } // 바뀐 숫자만 다시 나타난다
     });
   });
 }
@@ -240,6 +299,7 @@ if (new URLSearchParams(location.search).has('embed')) addEventListener('message
   const was = on, show = e.data.visible && (e.data.screen === 'wait' || e.data.screen === 'wait2');
   if (show) wide = e.data.screen === 'wait2';
   run(show);
+  champ = e.data.duel || '';
   if (e.data.board) update(e.data.board, was && show);
 });
 else run(true);
